@@ -6,7 +6,7 @@ import json
 import shlex
 import sys
 
-from . import agent, kernel, prover, proving, registry
+from . import agent, kernel, library, prover, proving, registry
 from .corpus import torah
 from .kernel import KernelError
 from .narration import readable
@@ -41,6 +41,11 @@ examples:
   remez link ענג נגע                            chains of moves that connect two texts
   remez link אברהם במדבר --out found.kab        …saved as a theorem file
 
+  masorah, the shared library of checked theorems:
+  remez library sync                            download the signed library, or bring it up to date
+  remez library list --search ישראל             what is in it
+  remez submit found.kab --title "What it shows" --passage "Genesis 32"     contribute a theorem file
+
   sessions, a notebook for exploring (they record what was run; they prove nothing):
   remez session new "Name of 72" --purpose "Derive the triplets"
   remez run temurah_shem_72 --note "three 72-letter verses"     (logged as step 1)
@@ -62,7 +67,7 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("unrecognized arguments: " + " ".join(extra))
     try:
         return args.handler(args) or 0
-    except (ToolError, ParseError, KernelError, prover.Unsolvable) as error:
+    except (ToolError, ParseError, KernelError, prover.Unsolvable, library.LibraryError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
     except BrokenPipeError:
@@ -156,6 +161,58 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--budget", type=int, default=kernel.BUDGET)
     p.set_defaults(handler=cmd_prove)
 
+    p = commands.add_parser("submit", help="contribute a theorem file to the shared library",
+                            description="Submit a theorem file to the shared library. The file is checked here first; "
+                                        "then it is given a number and a label and sent as a pull request, which "
+                                        "merges by itself once the library's own check is clean. Needs git and the "
+                                        "GitHub command line (gh), signed in to an account that may contribute.")
+    p.add_argument("file", help="the theorem file (.kab)")
+    p.add_argument("--exegesis", metavar="FILE", help="a Markdown file that explains it, kept beside the theorem file")
+    p.add_argument("--title", help="what the entry shows; it also labels the file. Default: the file's own "
+                                   "'-- Title:' line, or its first comment")
+    p.add_argument("--passage", help="the part of the Torah it concerns, e.g. 'Genesis 32:23-33'")
+    p.add_argument("--to", default=DEFAULT_LIBRARY, metavar="LIBRARY", help=f"the library (default: {DEFAULT_LIBRARY})")
+    p.add_argument("--dry-run", action="store_true", help="prepare and check everything, and send nothing")
+    p.add_argument("--wait", action="store_true", help="wait to see whether it merged")
+    p.set_defaults(handler=cmd_submit)
+
+    p = commands.add_parser("library", help="shared libraries of checked theorems: sync, list, verify",
+                            description="A shared library is a repository of checked theorem files that many people "
+                                        "add to. Its automated check signs a manifest of everything proved. After "
+                                        "'sync', a theorem file can cite an entry: import \"masorah/0007-label\".")
+    actions = p.add_subparsers(dest="action", metavar="action", required=True)
+    a = actions.add_parser("sync", help="download the signed library, or bring it up to date, and verify it")
+    a.add_argument("name", nargs="?", default=DEFAULT_LIBRARY)
+    a.set_defaults(handler=cmd_library_sync)
+    a = actions.add_parser("list", help="list the entries of the copy on this machine")
+    a.add_argument("name", nargs="?", default=DEFAULT_LIBRARY)
+    a.add_argument("--search", default="", metavar="TEXT", help="only entries that mention this (Hebrew or English)")
+    a.add_argument("--json", action="store_true")
+    a.set_defaults(handler=cmd_library_list)
+    a = actions.add_parser("verify", help="check a copy against its signed manifest")
+    a.add_argument("name", nargs="?", default=DEFAULT_LIBRARY)
+    a.add_argument("--path", metavar="DIR", help="a copy somewhere else than the usual place")
+    a.set_defaults(handler=cmd_library_verify)
+    a = actions.add_parser("add", help="make another library known on this machine")
+    a.add_argument("name")
+    a.add_argument("repository", help="a GitHub owner/name, or any address git can clone")
+    a.add_argument("--key", required=True, help="the public key the library signs with, or a file holding it")
+    a.set_defaults(handler=cmd_library_add)
+    a = actions.add_parser("tidy", help="for a library's maintainers: list what breaks the library's rules")
+    a.add_argument("path", nargs="?", default=".")
+    a.set_defaults(handler=cmd_library_tidy)
+    a = actions.add_parser("check-submission", help="for a library's automated check: judge one submission")
+    a.add_argument("--base", required=True, metavar="DIR", help="the library before the submission")
+    a.add_argument("--head", required=True, metavar="DIR", help="the library with the submission applied")
+    a.add_argument("--number", required=True, type=int, help="the pull request's number")
+    a.set_defaults(handler=cmd_library_check_submission)
+    a = actions.add_parser("manifest", help="for a library's automated check: check everything, write the manifest")
+    a.add_argument("path", nargs="?", default=".")
+    a.add_argument("--name", required=True, help="the library's name")
+    a.add_argument("--commit", help="the commit being described")
+    a.add_argument("--sign", metavar="KEYFILE", help="sign the manifest with this private key")
+    a.set_defaults(handler=cmd_library_manifest)
+
     def add_search(p: argparse.ArgumentParser) -> None:
         p.add_argument("--limit", type=int, default=10, help="most results to show")
         p.add_argument("--pool", default="Torah", metavar="REF",
@@ -236,6 +293,8 @@ def build_parser() -> argparse.ArgumentParser:
     a.add_argument("--actor")
     a.set_defaults(handler=cmd_session_finalize)
     return parser
+
+DEFAULT_LIBRARY = "masorah"
 
 # -- helpers ---------------------------------------------------------------
 
@@ -434,6 +493,90 @@ def cmd_check(args: argparse.Namespace) -> int:
         print(f"\n{proved + failed} theorems: {proved} proved, {failed} not proved"
               + (f", {unreadable} file(s) unreadable" if unreadable else "") + f"  (kernel {kernel.VERSION})")
     return 1 if failed or unreadable else 0
+
+
+def cmd_submit(args: argparse.Namespace) -> int:
+    result = library.submit(library.get(args.to), args.file, args.exegesis, args.title, args.passage,
+                            dry_run=args.dry_run, wait=args.wait, log=lambda message: print(message, file=sys.stderr))
+    if args.dry_run:
+        print(result["text"], end="")
+    else:
+        print(result["url"])
+    return 1 if result["state"] in ("failed", "closed") else 0
+
+
+def cmd_library_sync(args: argparse.Namespace) -> None:
+    chosen = library.get(args.name)
+    manifest = library.sync(chosen, log=lambda message: print(message, file=sys.stderr))
+    print(f"{chosen.name}: {manifest['entries']} entries, {manifest['theorems']} theorems, signed "
+          f"{manifest['generated']}; signature and files verified")
+    print(f"kept in {chosen.home}")
+    print(f'cite an entry with:  import "{chosen.name}/NNNN-label"   (remez library list shows them)')
+
+
+def cmd_library_list(args: argparse.Namespace) -> None:
+    manifest = library.manifest_of(library.get(args.name))
+    found = library.search(manifest, args.search)
+    if args.json:
+        print(json.dumps(found, ensure_ascii=False, indent=1))
+        return
+    for entry in found:
+        stem = entry["file"].rsplit("/", 1)[-1][:-4]
+        print(f"{entry['id']}  {entry['title']}" + (f"  ({entry['passage']})" if entry["passage"] else ""))
+        for theorem in entry["theorems"]:
+            print(f"        {theorem['name']} : {theorem['statement']}")
+        print(f'        import "{manifest["library"]}/{stem}"' + ("   has an exegesis" if entry["exegesis"] else ""))
+    print(f"\n{len(found)} of {manifest['entries']} entries  ({manifest['library']}, signed {manifest['generated']})")
+
+
+def cmd_library_verify(args: argparse.Namespace) -> None:
+    chosen = library.get(args.name)
+    manifest = library.verify(args.path or chosen.home, chosen.signer)
+    print(f"{chosen.name}: the signature is good and all {manifest['entries']} entries match the manifest "
+          f"(signed {manifest['generated']}, checked by kernel {manifest['checked_by']['kernel']})")
+
+
+def cmd_library_add(args: argparse.Namespace) -> None:
+    added = library.add(args.name, args.repository, args.key)
+    print(f"{added.name} is now known here; fetch it with: remez library sync {added.name}")
+
+
+def cmd_library_tidy(args: argparse.Namespace) -> int:
+    wrong = library.problems(args.path)
+    print("\n".join(wrong) if wrong else f"tidy: {len(library.entries(args.path))} entries, nothing out of place")
+    return 1 if wrong else 0
+
+
+def cmd_library_check_submission(args: argparse.Namespace) -> int:
+    report = library.check_submission(args.base, args.head, args.number, kernel.BUDGET)
+    for certificate in report["certificates"]:
+        print(proving.describe(certificate))
+    if report["problems"]:
+        print("\nNot accepted:" if report["certificates"] else "Not accepted:")
+        for problem in report["problems"]:
+            print(f"- {problem}")
+        return 1
+    print(f"\nClean: {report['entry']} adds {len(report['certificates'])} theorem(s), all proved "
+          f"(kernel {kernel.VERSION}).")
+    return 0
+
+
+def cmd_library_manifest(args: argparse.Namespace) -> int:
+    import pathlib
+    manifest, wrong = library.build_manifest(args.path, args.name, args.commit)
+    if wrong:
+        print("Not signed, because the library is not clean:", file=sys.stderr)
+        for problem in wrong:
+            print(f"- {problem}", file=sys.stderr)
+        return 1
+    root = pathlib.Path(args.path)
+    (root / library.MANIFEST).write_text(library.manifest_text(manifest), encoding="utf-8")
+    (root / library.INDEX).write_text(library.index(manifest), encoding="utf-8")
+    if args.sign:
+        library.sign(root / library.MANIFEST, args.sign)
+    print(f"{manifest['entries']} entries, {manifest['theorems']} theorems, all proved; wrote {library.MANIFEST} and "
+          f"{library.INDEX}" + (f", and signed it ({library.SIGNATURE})" if args.sign else ""))
+    return 0
 
 
 def cmd_prove(args: argparse.Namespace) -> int:

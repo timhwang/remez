@@ -196,6 +196,8 @@ class Parser:
                 path = self.token.text[1:-1]
                 self.at += 1
                 stem = re.sub(r"\.kab$", "", path.replace("\\", "/").rsplit("/", 1)[-1])
+                # an entry of a shared library, 0007-israel-rearranged, is cited as israel_rearranged
+                stem = re.sub(r"^\d+[-_]", "", stem).replace("-", "_")
                 name = self.label("a name for the import") if self.take("as") else stem
                 if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name) or name in _STRUCTURE:
                     raise ParseError(f'"{path}" needs a name to be cited by: import "{path}" as some_name', line)

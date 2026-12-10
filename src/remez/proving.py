@@ -44,6 +44,8 @@ class Loader:
 
     An import is looked for beside the file that asks for it, then in each
     library folder: those given here, then those named in ``$REMEZ_LIBRARY``.
+    An import written ``"masorah/0007-israel-rearranged"`` names an entry of a
+    shared library that ``remez library sync`` has downloaded.
     """
 
     def __init__(self, budget: int = kernel.BUDGET, library: list | None = None) -> None:
@@ -99,6 +101,13 @@ class Loader:
             for candidate in (base / path, base / f"{path}{EXTENSION}"):
                 if candidate.is_file():
                     return candidate
+        from . import library  # a shared library downloaded to this machine: import "masorah/0007-…"
+        try:
+            shared = library.locate(path)
+        except library.LibraryError as error:
+            raise ParseError(f'cannot import "{path}": {error}', line) from None
+        if shared:
+            return shared
         raise ParseError(f'cannot find "{path}" to import; looked in ' + ", ".join(str(t) for t in tried), line)
 
 

@@ -1,8 +1,10 @@
 # Remez
 
 The Hebrew Torah, the letter operations of R. Moshe Cordovero (the Ramak) as
-tools, a small kernel that checks formal claims about them, and a prover that
-searches for proofs.
+tools, a small kernel that checks formal claims about them, a prover that
+searches for proofs, and the commands for sharing what is proved through
+[masorah](https://github.com/timhwang/masorah), a signed library of checked
+theorems.
 
 *Remez* (רמז, "hint") is the second of the four traditional levels of reading
 the Torah: the level of allusion, where a word points beyond itself through its
@@ -19,13 +21,14 @@ of working on Hebrew letters into families:
 | **Gematria** גימטריא | A spelling becomes a number, by nine reckonings | חסד → 72 |
 | **Notarikon and skips** נוטריקון ודילוג | Letters are picked out by position | אל מלך נאמן → אמן |
 
-This repository lets you do four things with them:
+This repository lets you do five things with them:
 
 | | What it is for | How |
 |---|---|---|
 | **Explore** | Run the moves, alone or in sequence, on the whole Torah or any part | 52 tools: `remez run`, `remez pipe` |
 | **Prove** | State that something is true and have it checked | A claim language and a kernel: `remez prove`, `remez check` |
 | **Search** | Find what makes a claim true, or what connects two texts | A prover: `remez solve`, `remez link` |
+| **Share** | Cite what others have proved, and contribute what you prove | The masorah library: `remez library`, `remez submit` |
 | **Keep notes** | Record an exploration so it can be traced and repeated | Sessions: `remez session` |
 
 One line runs through all of it. The tools and the prover are for finding
@@ -74,6 +77,14 @@ remez solve 'hechrachi(?x) = 248 and occurs(?x, torah("Torah"))'   # which words
 remez solve '?f(יהוה) = מצפץ'                                      # which move? atbash
 remez link ענג נגע                                                 # how are these two connected?
 remez link ענג גבורה --max-shared 50                               # …keeping only the rarer connections
+```
+
+Share:
+
+```bash
+remez library sync                                    # download the signed masorah library and verify it
+remez library list --search ישראל                     # what has already been proved about a word
+remez submit found.kab --title "What it shows"        # contribute a theorem file
 ```
 
 ## How it works
@@ -223,9 +234,21 @@ $ remez link ענג גבורה --max-shared 50
 checked by the kernel, and a result the kernel refuses is never shown. If the
 prover has a bug, it misses a proof or wastes time; it cannot pass a false one.
 
+### Sharing
+
+**10. Proved theorems go on a common shelf.**
+[Masorah](https://github.com/timhwang/masorah) is a separate repository that
+holds theorem files from everyone who contributes. `remez submit` sends a file
+there; the library's automated check runs this kernel on it, and merges it only
+if every theorem is proved. After each merge the library proves everything
+again and signs a list of what it holds. `remez library sync` downloads that
+signed copy and verifies it, and from then on any theorem file can cite an
+entry by importing it. What you import is still proved again by the kernel on
+your machine.
+
 ### Keeping notes
 
-**10. A session is a notebook.** Run inside a session, every tool step is logged
+**11. A session is a notebook.** Run inside a session, every tool step is logged
 with its input, parameters and a hash of its output, so an exploration can be
 traced back to the source text and replayed. A session records what was run.
 It proves nothing: its notes and conclusion are free text that nothing checks.
@@ -273,6 +296,7 @@ remez prove 'permutation(ענג, נגע)' --by 'witness([2, 3, 1])'
 | Make claims about vowels, and see how signs map to names | [docs/vowels.md](docs/vowels.md) |
 | Read the Ramak's chart as checked theorems | [theorems/chart.kab](theorems/chart.kab) |
 | See theorems that cite other theorems | [theorems/lemmas.kab](theorems/lemmas.kab) |
+| Use the shared library, contribute to it, or run your own | [docs/library.md](docs/library.md) |
 | See claims that range over the whole Torah | [theorems/torah.kab](theorems/torah.kab) |
 | See which tool performs which of the Ramak's moves | [docs/tools.md](docs/tools.md) |
 | Know what was decided where the source is silent | [docs/choices.md](docs/choices.md) |
@@ -290,7 +314,7 @@ The foundation, which everything rests on:
 | [hebrew.py](src/remez/hebrew.py) | The alphabet, final forms, ordinary letter values |
 | [text.py](src/remez/text.py) | `Passage`: lines of words with references |
 | [corpus.py](src/remez/corpus.py) | Loading the Torah; the reference grammar |
-| [data/](src/remez/data/) | The Torah, one verse per line; the alphabet tables; the spellings of letter names and number words; the vowel signs |
+| [data/](src/remez/data/) | The Torah, one verse per line; the alphabet tables; the spellings of letter names and number words; the vowel signs; the shared libraries known by default, with their keys |
 
 The kernel, which decides what is proved. It uses only the foundation:
 
@@ -313,6 +337,7 @@ Everything else, none of which the kernel depends on:
 | [prover/](src/remez/prover/) | Searching for proofs: witnesses, holes, chains of moves. Uses the kernel; the kernel does not use it |
 | [proving.py](src/remez/proving.py) | Stating a claim, calling the kernel, formatting the report |
 | [narration.py](src/remez/narration.py) | Retelling a checked theorem in plain English (`--readable`) |
+| [library.py](src/remez/library.py) | Shared libraries: syncing and verifying a signed copy, submitting, and the rules and manifest a library's own check uses. The kernel does not use it |
 | [cli.py](src/remez/cli.py), [agent.py](src/remez/agent.py) | The two outer faces: the command line, and tool definitions for a model |
 
 A good reading order: `hebrew.py`, then `kernel/terms.py`, `kernel/definitions.py`
@@ -322,8 +347,8 @@ and `kernel/checker.py` for the formal side; or `hebrew.py`, `text.py`,
 Outside the package: [theorems/](theorems/) holds the checked theorem files,
 [scripts/build_corpus.py](scripts/build_corpus.py) rebuilds the Torah files
 from the source edition, and [tests/](tests/) covers the chart's examples, the
-text, the sessions, the kernel, lemmas, the prover and the plain-English
-narration.
+text, the sessions, the kernel, lemmas, the prover, the plain-English
+narration and shared libraries.
 
 ## Exploring with the tools
 
@@ -412,7 +437,8 @@ by split(witness([2, 3, 1]), torah.delight_is_not_written)
 A folder of theorem files that import one another is a library: `remez check`
 verifies all of it, and anyone who downloads it can import from it, with their
 own kernel re-proving whatever they use. See
-[docs/proofs.md](docs/proofs.md#lemmas-building-on-earlier-theorems).
+[docs/proofs.md](docs/proofs.md#lemmas-building-on-earlier-theorems). The
+library everyone shares is [masorah](#masorah-the-shared-library).
 
 Claims can be about vowels too. A vowel is a named written sign, read through
 one documented mapping ([docs/vowels.md](docs/vowels.md)):
@@ -446,6 +472,45 @@ that had to be chosen adds one. Its **base rate** is how many of the Torah's
 1% of them is marked common. `--depth`, `--families` and `--max-shared` narrow
 a search. Finding nothing is not a proof that nothing exists. The details, the
 cost table and the limits are in [docs/prover.md](docs/prover.md).
+
+## Masorah: the shared library
+
+Remez and [masorah](https://github.com/timhwang/masorah) are two repositories
+with two jobs. Remez is the instrument: it defines what a claim is and decides
+what is proved. Masorah is the shelf: it holds what has been proved, by anyone,
+in one numbered and signed collection. Masorah contains no checking code of its
+own. It runs a pinned copy of remez.
+
+```mermaid
+flowchart LR
+    Y["your theorem file"] -- "remez submit" --> C{{"masorah's check: the remez kernel"}}
+    C -- "every theorem proved" --> M[("masorah: numbered entries, signed")]
+    C -- "otherwise" --> X["refused, with the reason"]
+    M -- "remez library sync" --> L["your copy, signature verified"]
+    L -- "import &quot;masorah/…&quot;" --> N["your next theorem file"]
+    D["drash: theorems proposed by a model"] -. "proved by remez, then submitted" .-> Y
+```
+
+| Step | Command | What happens |
+|---|---|---|
+| Fetch | `remez library sync` | Downloads the signed copy, checks its signature against the key built into remez, and checks every file against the signed manifest |
+| Browse | `remez library list --search TEXT` | Lists entries with their theorems and the line that imports each |
+| Cite | `import "masorah/0001-israel-rearranged" as israel` | Makes the entry's theorems citable as `israel.name`. The kernel proves them again in your run |
+| Contribute | `remez submit FILE.kab --exegesis FILE.md` | Checks the file here, numbers and labels it, and opens a pull request that merges by itself if masorah's check is clean |
+
+```
+import "masorah/0001-israel-rearranged" as israel
+
+theorem israel_holds_a_song : permutation(ישראל, "שיר אל")
+by part(israel.israel_rearranged_a_head_to_me_and_song_of_god, 2)
+```
+
+Two things keep this honest. An entry gets into masorah only if the kernel
+proves it, whoever submits it. And masorah's signature is never used in place
+of a proof: it tells you the copy you downloaded is the one the library
+published, and the kernel on your machine tells you the theorems are true.
+The details, including the manifest and how to run a library of your own, are
+in [docs/library.md](docs/library.md).
 
 ## Keeping a notebook: sessions
 
@@ -481,6 +546,8 @@ certificate = remez.prove("permutation(ענג, נגע)", by="witness([2, 3, 1])"
 certificate.proved, certificate.assumptions              # (True, [])
 print(remez.readable(certificate))                       # the same result in plain English
 remez.check_file("theorems/lemmas.kab")                  # a list of certificates; imports are followed
+
+remez.library.sync(remez.library.get("masorah"))         # fetch the shared library and verify it
 
 remez.solve("atbash(?x) = מצפץ").found[0].filled         # {'?x': 'יהוה'}
 remez.link("ענג", "נגע").found[0].statement              # 'permutation(ענג, נגע)'
@@ -557,9 +624,10 @@ choice it embodies. Keep it independent of the tool, and add a test that the
 two agree. This is the one place where a mistake can make a false claim pass,
 so it deserves the most care.
 
-**Add theorems.** Put a `.kab` file in [theorems/](theorems/), importing any
-file whose theorems it cites, and run `remez check theorems/`. Every file there
-is checked by the test suite, so a theorem that stops being provable is caught.
+**Add theorems.** To share a result, `remez submit` it to
+[masorah](#masorah-the-shared-library). The files in [theorems/](theorems/)
+here are this repository's own examples and tests: every one is checked by the
+test suite, so a theorem that stops being provable is caught.
 
 **Add a move to the prover.** Add it to the lists in
 [prover/moves.py](src/remez/prover/moves.py) with a family and a cost. A

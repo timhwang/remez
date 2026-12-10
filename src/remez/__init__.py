@@ -15,7 +15,7 @@
 """
 import importlib
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"
 
 # Names are loaded on first use, so that importing the kernel alone (``import
 # remez.kernel``) brings in none of the tools, sessions or command line.
@@ -36,6 +36,6 @@ def __getattr__(name: str):
     if name in _HOME:
         return getattr(importlib.import_module(f".{_HOME[name]}", __name__), name)
     if name in ("agent", "kernel", "language", "proving", "prover", "registry", "session", "corpus", "hebrew", "text",
-                "runner", "cli", "tzeruf", "temurah", "gematria", "notarikon"):
+                "runner", "cli", "tzeruf", "temurah", "gematria", "notarikon", "library", "narration"):
         return importlib.import_module(f".{name}", __name__)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

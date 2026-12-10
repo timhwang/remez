@@ -226,7 +226,10 @@ by part(chart.delight_affliction, 1)
 - Imports cannot go round in a circle.
 - An import is looked for beside the file that asks for it, then in each
   library folder: those given with `--library DIR`, then those named in
-  `$REMEZ_LIBRARY`. The `.kab` ending may be left off.
+  `$REMEZ_LIBRARY`, then (for an import written `"masorah/…"`) in the shared
+  library of that name. The `.kab` ending may be left off.
+- A numbered file is cited by its label: `import "0007-israel-rearranged"`
+  gives `israel_rearranged.theorem_name`.
 
 On the command line, `remez prove` takes `--import FILE` so that a one-off
 proof can cite a file's theorems:
@@ -246,8 +249,14 @@ folder checks all of it, and `--out` writes one record of everything proved:
 remez check theorems/ --out certificates.json
 ```
 
-To use someone else's library, download the folder and either put your files
-beside it or point `$REMEZ_LIBRARY` at it. Your own check re-proves everything
+The library that everyone shares is
+[masorah](https://github.com/timhwang/masorah). `remez library sync` downloads
+its signed copy and verifies it, and an import that begins with its name is
+looked up there: `import "masorah/0001-israel-rearranged"`. Contributing to it
+is `remez submit`. See [library.md](library.md).
+
+To use any other folder of theorem files, download it and either put your
+files beside it or point `$REMEZ_LIBRARY` at it. Your own check re-proves everything
 you import, so a downloaded library is trusted exactly as far as this kernel
 verifies it on your machine, with your copy of the text.
 
