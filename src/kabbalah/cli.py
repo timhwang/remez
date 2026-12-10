@@ -9,6 +9,7 @@ import sys
 from . import agent, kernel, prover, proving, registry
 from .corpus import torah
 from .kernel import KernelError
+from .narration import readable
 from .language import ParseError
 from .registry import FAMILIES, Result, ToolError
 from .runner import pipeline, run
@@ -28,6 +29,7 @@ examples:
   formal claims, checked by the kernel:
   kabbalah prove 'hechrachi(ענג) = hechrachi(נגע)'
   kabbalah prove 'permutation(ענג, נגע)' --by 'witness([2, 3, 1])'
+  kabbalah prove 'hechrachi(atbash(ענג)) = hechrachi(גבורה)' --readable    …explained in plain English
   kabbalah check theorems/                         check every theorem file in a folder
   kabbalah eval 'hechrachi(atbash(נגע))'           the value of a term, and what it rests on
   kabbalah definitions                             everything a claim may mention
@@ -132,6 +134,7 @@ def build_parser() -> argparse.ArgumentParser:
                                         "given). Exits with status 1 if any theorem is not proved.")
     p.add_argument("paths", nargs="+", metavar="path")
     p.add_argument("--explain", action="store_true", help="show how each theorem was established, step by step")
+    p.add_argument("--readable", action="store_true", help="explain each result in plain English, step by step")
     p.add_argument("--quiet", action="store_true", help="list only the theorems that failed")
     p.add_argument("--json", action="store_true", help="print the certificates as JSON")
     p.add_argument("--out", metavar="FILE", help="also write the certificates to a JSON file")
@@ -143,6 +146,7 @@ def build_parser() -> argparse.ArgumentParser:
                                         "Exits with status 1 if it is not proved.")
     p.add_argument("claim", help="e.g. 'hechrachi(ענג) = hechrachi(נגע)'")
     p.add_argument("--by", metavar="PROOF", help="the proof, e.g. 'witness([2, 3, 1])'")
+    p.add_argument("--readable", action="store_true", help="explain each result in plain English, step by step")
     p.add_argument("--json", action="store_true", help="print the certificate as JSON")
     p.add_argument("--budget", type=int, default=kernel.BUDGET)
     p.set_defaults(handler=cmd_prove)
@@ -152,6 +156,7 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--pool", default="Torah", metavar="REF",
                        help="the text whose words are candidates and the base for base rates (default: Torah)")
         p.add_argument("--explain", action="store_true", help="show the kernel's full report for each result")
+        p.add_argument("--readable", action="store_true", help="explain each result in plain English, step by step")
         p.add_argument("--out", metavar="FILE", help="write what is found as a theorem file")
         p.add_argument("--json", action="store_true", help="print the results as JSON")
 
@@ -415,7 +420,8 @@ def cmd_check(args: argparse.Namespace) -> int:
             print(f"  ✗ could not be read: {report['error']}")
         for certificate in certificates:
             if not (args.quiet and certificate.proved):
-                print("  " + proving.describe(certificate, args.explain).replace("\n", "\n  "))
+                text = readable(certificate) + "\n" if args.readable else proving.describe(certificate, args.explain)
+                print("  " + text.replace("\n", "\n  "))
     if args.json:
         print(json.dumps(as_json, ensure_ascii=False, indent=1))
     else:
@@ -429,7 +435,7 @@ def cmd_prove(args: argparse.Namespace) -> int:
     if args.json:
         print(json.dumps(certificate.to_json(), ensure_ascii=False, indent=1))
     else:
-        print(proving.describe(certificate, explain=True))
+        print(readable(certificate) if args.readable else proving.describe(certificate, explain=True))
     return 0 if certificate.proved else 1
 
 
@@ -454,6 +460,8 @@ def show_search(search: prover.Search, args: argparse.Namespace, prefix: str) ->
             print(f"   {note}")
         if args.explain:
             print("   " + proving.describe(found.certificate, explain=True).replace("\n", "\n   "))
+        if args.readable:
+            print("\n   In plain words: " + readable(found.certificate).replace("\n", "\n   "))
     if search.found:
         print(f"\nEach result above is a theorem checked by the kernel (kernel {kernel.VERSION})."
               + (f" Saved to {args.out}." if args.out else ""))

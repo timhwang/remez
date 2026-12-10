@@ -35,6 +35,54 @@ if anything is not proved. `prove` checks one claim typed on the command line.
 `eval` shows the value of a term. `--explain` on `check` prints how each theorem
 was established.
 
+## Reading a proof in plain words
+
+Not everyone who should be able to follow a proof will learn the notation.
+Add `--readable` to `prove`, `check`, `solve` or `link` and the result is
+retold in plain English: what is claimed, how each side is worked out step by
+step, what the proof points to, and what the result depends on.
+
+```
+$ kabbalah prove 'hechrachi(finals(atbash("בינה מלאכותית"))) = hechrachi(מלאך)' --readable
+PROVED
+
+The claim is that the ordinary value of the last letters of the words of “בינה מלאכותית” under Atbash equals the ordinary value of מלאך.
+
+The left side:
+  1. Start with “בינה מלאכותית”.
+  2. Apply Atbash (the first letter of the alphabet exchanges with the last, the second with the next-to-last, and so on): “שמטץ יכתלפאמא”.
+  3. Take the last letter of each word: צא.
+  4. Add up the ordinary values of the letters: 90 + 1 = 91.
+The right side:
+  1. Start with מלאך.
+  2. Add up the ordinary values of the letters: 40 + 30 + 1 + 20 = 91.
+Both sides come to 91, so the claim holds.
+
+This result depends on:
+  - the atbash table: את בש גר דק הצ ופ זע חס טנ ימ כל
+  - final letters ך ם ן ף ץ: counted as 20, 40, 50, 80, 90 (the usual default, not stated in the claim)
+```
+
+A witness is told as what the proof points to ("take the letters in the order
+2nd, 3rd, 1st: that gives נ, ג, ע, which spells נגע"; "it is word 9 of Genesis
+17:5"). A claim about everything, or about an absence, is told as the checker
+having looked at every case. A claim that is refused is told with the two sides
+worked out, so it is plain where they part ways.
+
+Three levels of detail are therefore available for any theorem:
+
+| Option | Shows |
+|---|---|
+| (none) | The claim in notation, the verdict, and what it rests on |
+| `--explain` | The formal steps: each rule applied and each value compared |
+| `--readable` | The same, in plain English |
+
+The plain-English account is a convenience for readers and is not part of the
+kernel ([narration.py](../src/kabbalah/narration.py)). It only describes a
+certificate the kernel has already issued, and it recomputes every value it
+shows with the kernel's own evaluator, so it cannot say something different
+from what was checked. From Python it is `kabbalah.readable(certificate)`.
+
 ## Writing claims
 
 A **term** stands for a value.

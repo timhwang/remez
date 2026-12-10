@@ -179,8 +179,10 @@ kabbalah link אברהם במדבר --out found.kab
 kabbalah check found.kab
 ```
 
-`--explain` prints the kernel's full report for each result, including what it
-rests on, and `--json` gives everything as data.
+`--readable` retells each result in plain English, step by step, for readers
+who do not know the notation (see [proofs.md](proofs.md#reading-a-proof-in-plain-words)).
+`--explain` prints the kernel's formal report, and `--json` gives everything as
+data.
 
 ## From Python, and for an agent
 

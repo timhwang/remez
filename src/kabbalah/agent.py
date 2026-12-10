@@ -22,6 +22,7 @@ from typing import Any
 
 from . import kernel, prover, proving, registry
 from .language import ParseError
+from .narration import readable
 from .registry import FAMILIES, ToolError
 from .runner import run
 from .session import Session
@@ -71,7 +72,9 @@ KERNEL_TOOLS = [
                     "and everything the result rests on. Call kernel_vocabulary for the functions available.",
      "input_schema": {"type": "object", "required": ["claim"], "properties": {
          "claim": {"type": "string", "description": "The proposition to check."},
-         "proof": {"type": "string", "description": "The proof; omit to decide by evaluation."}}}},
+         "proof": {"type": "string", "description": "The proof; omit to decide by evaluation."},
+         "readable": {"type": "boolean", "description": "Also return the result explained in plain English, for "
+                                                        "showing to someone who does not read the notation."}}}},
     {"name": "kernel_evaluate",
      "description": "Evaluate a term with the kernel's own definitions, e.g. 'hechrachi(atbash(נגע))' or "
                     "'initials(torah(\"Genesis 1:1\"))'. Returns the value and what it rests on.",
@@ -94,7 +97,8 @@ PROVER_TOOLS = [
      "input_schema": {"type": "object", "required": ["goal"], "properties": {
          "goal": {"type": "string", "description": "The goal, with ?holes."},
          "pool": {"type": "string", "description": "Torah reference whose words are candidates (default Torah)."},
-         "limit": {"type": "integer", "description": "Most results to return (default 10)."}}}},
+         "limit": {"type": "integer", "description": "Most results to return (default 10)."},
+         "readable": {"type": "boolean", "description": "Also explain each result in plain English."}}}},
     {"name": "prover_link",
      "description": "Find chains of moves that connect one text to another text or to a number. Returns theorems "
                     "checked by the kernel, cheapest first, each with its cost and its base rate: how many words "
@@ -108,7 +112,8 @@ PROVER_TOOLS = [
                       "description": "Use only these families."},
          "max_shared": {"type": "integer", "description": "Drop links whose relation more than this many words share."},
          "pool": {"type": "string", "description": "Torah reference used for base rates (default Torah)."},
-         "limit": {"type": "integer", "description": "Most results to return (default 10)."}}}},
+         "limit": {"type": "integer", "description": "Most results to return (default 10)."},
+         "readable": {"type": "boolean", "description": "Also explain each result in plain English."}}}},
 ]
 
 
@@ -161,7 +166,8 @@ def handle(name: str, arguments: dict | None = None, session: Session | None = N
 def _kernel_call(name: str, arguments: dict) -> dict:
     """Formal claims go straight to the kernel.  They are not logged to a session: a session is a notebook."""
     if name == "kernel_prove":
-        return proving.prove(arguments["claim"], arguments.get("proof")).to_json()
+        certificate = proving.prove(arguments["claim"], arguments.get("proof"))
+        return {**certificate.to_json(), **({"readable": readable(certificate)} if arguments.get("readable") else {})}
     if name == "kernel_evaluate":
         value, assumptions = proving.evaluate(arguments["term"])
         return {"term": arguments["term"], "value": kernel.show_value(value, 4000),
@@ -183,9 +189,11 @@ def _prover_call(name: str, arguments: dict) -> dict:
     else:
         raise ToolError(f"no tool named {name!r}")
     out = search.to_json()
-    for found in out["found"]:
+    for found, original in zip(out["found"], search.found):
         certificate = found.pop("certificate")
         found.update(proved=certificate["proved"], rests_on=certificate["rests_on"])
+        if arguments.get("readable"):
+            found["readable"] = readable(original.certificate)
     return out
 
 

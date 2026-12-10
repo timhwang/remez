@@ -27,6 +27,7 @@ _HOME = {
     "Passage": "text",
     "check_file": "proving", "check_source": "proving", "evaluate": "proving", "prove": "proving",
     "solve": "prover", "link": "prover", "find_proof": "prover",
+    "readable": "narration",
 }
 __all__ = sorted(_HOME)
 

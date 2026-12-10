@@ -140,6 +140,23 @@ $ kabbalah prove 'shemi(יהוה) = hechrachi(אדם)'
       convention    milui, the filling of he and vav: alef  (default)
 ```
 
+Add `--readable` and the same result is retold in plain English, for readers
+who do not know the notation:
+
+```
+$ kabbalah prove 'hechrachi(atbash(ענג)) = hechrachi(גבורה)' --readable
+The claim is that the ordinary value of ענג under Atbash equals the ordinary value of גבורה.
+
+The left side:
+  1. Start with ענג.
+  2. Apply Atbash (the first letter of the alphabet exchanges with the last, the second with the next-to-last, and so on): זטר.
+  3. Add up the ordinary values of the letters: 7 + 9 + 200 = 216.
+The right side:
+  1. Start with גבורה.
+  2. Add up the ordinary values of the letters: 3 + 2 + 6 + 200 + 5 = 216.
+Both sides come to 216, so the claim holds.
+```
+
 Spell the letters another way and the claim is false. The report says exactly
 which choices the result depends on, and whether the claim stated them or left
 them to the default.
@@ -234,6 +251,7 @@ kabbalah prove 'permutation(ענג, נגע)' --by 'witness([2, 3, 1])'
 | If you want to… | Go to |
 |---|---|
 | Write claims and proofs, or understand what the kernel trusts | [docs/proofs.md](docs/proofs.md) |
+| Read a proof in plain English | [docs/proofs.md](docs/proofs.md#reading-a-proof-in-plain-words) |
 | Search for proofs: holes, links, costs and base rates | [docs/prover.md](docs/prover.md) |
 | Make claims about vowels, and see how signs map to names | [docs/vowels.md](docs/vowels.md) |
 | Read the Ramak's chart as checked theorems | [theorems/chart.kab](theorems/chart.kab) |
@@ -276,6 +294,7 @@ Everything else, none of which the kernel depends on:
 | [language.py](src/kabbalah/language.py) | Reading claims, proofs and goals written as text |
 | [prover/](src/kabbalah/prover/) | Searching for proofs: witnesses, holes, chains of moves. Uses the kernel; the kernel does not use it |
 | [proving.py](src/kabbalah/proving.py) | Stating a claim, calling the kernel, formatting the report |
+| [narration.py](src/kabbalah/narration.py) | Retelling a checked theorem in plain English (`--readable`) |
 | [cli.py](src/kabbalah/cli.py), [agent.py](src/kabbalah/agent.py) | The two outer faces: the command line, and tool definitions for a model |
 
 A good reading order: `hebrew.py`, then `kernel/terms.py`, `kernel/definitions.py`
@@ -322,6 +341,7 @@ Claims go in a file, one theorem after another, or straight on the command line.
 
 ```bash
 kabbalah check theorems/chart.kab --explain    # every theorem, with how it was established
+kabbalah check theorems/chart.kab --readable   # the same, told in plain English
 kabbalah prove 'exists k in 0..21, wheel(אב, offset=k) = תש' --by 'witness(21)'
 kabbalah eval 'hechrachi(atbash(נגע))'         # 216, and what that value rests on
 kabbalah definitions                           # every function a claim may mention

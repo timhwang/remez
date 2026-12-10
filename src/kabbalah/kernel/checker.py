@@ -440,6 +440,8 @@ class Certificate:
     assumptions: list = field(default_factory=list)
     work: int = 0
     line: int = 0
+    theorem: Any = field(default=None, repr=False, compare=False)  # what was checked, for anything that re-reads it
+    definitions: dict | None = field(default=None, repr=False, compare=False)
 
     @property
     def sha256(self) -> str:
@@ -456,7 +458,8 @@ class Certificate:
 def check_theorem(theorem: Theorem, definitions: dict | None = None, budget: int = BUDGET) -> Certificate:
     """Check one theorem.  Never raises for a bad claim or proof: the certificate says what went wrong."""
     ctx = Context(definitions, budget)
-    certificate = Certificate(theorem.name, show(theorem.statement), show(theorem.proof), False, line=theorem.line)
+    certificate = Certificate(theorem.name, show(theorem.statement), show(theorem.proof), False, line=theorem.line,
+                              theorem=theorem, definitions=definitions)
     try:
         certificate.explanation = check(theorem.statement, theorem.proof, {}, ctx)
         certificate.proved = True
