@@ -6,8 +6,10 @@ import json
 import shlex
 import sys
 
-from . import agent, registry
+from . import agent, kernel, proving, registry
 from .corpus import torah
+from .kernel import KernelError
+from .language import ParseError
 from .registry import FAMILIES, Result, ToolError
 from .runner import pipeline, run
 from .session import Session, get_active, sessions_root, set_active
@@ -23,6 +25,14 @@ examples:
   kabbalah pipe --ref "Genesis 1:1" temurah_albam "gematria_hechrachi scope=word"
   kabbalah pipe --file examples/recipe.json        a long sequence kept in a JSON file
 
+  formal claims, checked by the kernel:
+  kabbalah prove 'hechrachi(ענג) = hechrachi(נגע)'
+  kabbalah prove 'permutation(ענג, נגע)' --by 'witness([2, 3, 1])'
+  kabbalah check theorems/                         check every theorem file in a folder
+  kabbalah eval 'hechrachi(atbash(נגע))'           the value of a term, and what it rests on
+  kabbalah definitions                             everything a claim may mention
+
+  sessions, a notebook for exploring (they record what was run; they prove nothing):
   kabbalah session new "Name of 72" --purpose "Derive the triplets"
   kabbalah run temurah_shem_72 --note "three 72-letter verses"     (logged as step 1)
   kabbalah run gematria_hechrachi --from 1 scope=word              (logged as step 2)
@@ -43,7 +53,7 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("unrecognized arguments: " + " ".join(extra))
     try:
         return args.handler(args) or 0
-    except ToolError as error:
+    except (ToolError, ParseError, KernelError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
     except BrokenPipeError:
@@ -111,7 +121,38 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-log", action="store_true")
     p.set_defaults(handler=cmd_call)
 
-    p = commands.add_parser("session", help="start, inspect, verify and close sessions")
+    p = commands.add_parser("check", help="check theorem files with the kernel",
+                            description="Check every theorem in the files given (or in the .kab files of the folders "
+                                        "given). Exits with status 1 if any theorem is not proved.")
+    p.add_argument("paths", nargs="+", metavar="path")
+    p.add_argument("--explain", action="store_true", help="show how each theorem was established, step by step")
+    p.add_argument("--quiet", action="store_true", help="list only the theorems that failed")
+    p.add_argument("--json", action="store_true", help="print the certificates as JSON")
+    p.add_argument("--out", metavar="FILE", help="also write the certificates to a JSON file")
+    p.add_argument("--budget", type=int, default=kernel.BUDGET, help="most work allowed per theorem")
+    p.set_defaults(handler=cmd_check)
+
+    p = commands.add_parser("prove", help="state one claim and check it",
+                            description="Check one claim. Without --by the claim is decided by evaluation. "
+                                        "Exits with status 1 if it is not proved.")
+    p.add_argument("claim", help="e.g. 'hechrachi(ענג) = hechrachi(נגע)'")
+    p.add_argument("--by", metavar="PROOF", help="the proof, e.g. 'witness([2, 3, 1])'")
+    p.add_argument("--json", action="store_true", help="print the certificate as JSON")
+    p.add_argument("--budget", type=int, default=kernel.BUDGET)
+    p.set_defaults(handler=cmd_prove)
+
+    p = commands.add_parser("eval", help="evaluate a term with the kernel")
+    p.add_argument("term", help="e.g. 'hechrachi(atbash(נגע))'")
+    p.set_defaults(handler=cmd_eval)
+
+    p = commands.add_parser("definitions", help="list everything a claim may mention")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(handler=cmd_definitions)
+
+    p = commands.add_parser("session", help="a notebook for exploring: start, inspect, verify and close sessions",
+                            description="Sessions record what was run while exploring, so drafts can be traced and "
+                                        "repeated. They make no formal claims: to assert that something is true, "
+                                        "state it as a theorem and check it with 'kabbalah prove' or 'kabbalah check'.")
     actions = p.add_subparsers(dest="action", required=True, metavar="action")
     a = actions.add_parser("new", help="start a session and make it active")
     a.add_argument("title")
@@ -140,8 +181,8 @@ def build_parser() -> argparse.ArgumentParser:
     a.add_argument("--step", type=int)
     a.add_argument("--actor")
     a.set_defaults(handler=cmd_session_note)
-    a = actions.add_parser("finalize", help="name the final output, record the conclusion, close the session")
-    a.add_argument("--conclusion", default="")
+    a = actions.add_parser("finalize", help="name the final output, record a summary, close the session")
+    a.add_argument("--conclusion", default="", help="a free-text summary of what was found (not checked)")
     a.add_argument("--step", type=int, help="the step whose output is final (default: the last)")
     a.add_argument("--actor")
     a.set_defaults(handler=cmd_session_finalize)
@@ -313,10 +354,61 @@ def cmd_call(args: argparse.Namespace) -> int:
     return 1 if "error" in result else 0
 
 
+def cmd_check(args: argparse.Namespace) -> int:
+    files = proving.theorem_files(args.paths)
+    if not files:
+        raise ToolError(f"no {proving.EXTENSION} files in {', '.join(args.paths)}")
+    reports = [proving.file_report(path, args.budget) for path in files]
+    as_json = [{**r, "certificates": [c.to_json() for c in r["certificates"]]} for r in reports]
+    if args.out:
+        with open(args.out, "w", encoding="utf-8") as handle:
+            json.dump(as_json, handle, ensure_ascii=False, indent=1)
+    proved = failed = unreadable = 0
+    for report in reports:
+        certificates = report["certificates"]
+        proved += sum(c.proved for c in certificates)
+        failed += sum(not c.proved for c in certificates)
+        unreadable += report["error"] is not None
+        if args.json:
+            continue
+        print(f"{report['file']}")
+        if report["error"]:
+            print(f"  ✗ could not be read: {report['error']}")
+        for certificate in certificates:
+            if not (args.quiet and certificate.proved):
+                print("  " + proving.describe(certificate, args.explain).replace("\n", "\n  "))
+    if args.json:
+        print(json.dumps(as_json, ensure_ascii=False, indent=1))
+    else:
+        print(f"\n{proved + failed} theorems: {proved} proved, {failed} not proved"
+              + (f", {unreadable} file(s) unreadable" if unreadable else "") + f"  (kernel {kernel.VERSION})")
+    return 1 if failed or unreadable else 0
+
+
+def cmd_prove(args: argparse.Namespace) -> int:
+    certificate = proving.prove(args.claim, args.by, budget=args.budget)
+    if args.json:
+        print(json.dumps(certificate.to_json(), ensure_ascii=False, indent=1))
+    else:
+        print(proving.describe(certificate, explain=True))
+    return 0 if certificate.proved else 1
+
+
+def cmd_eval(args: argparse.Namespace) -> None:
+    value, assumptions = proving.evaluate(args.term)
+    print(kernel.show_value(value))
+    print("\n".join(proving.rests_on(assumptions)), file=sys.stderr)
+
+
+def cmd_definitions(args: argparse.Namespace) -> None:
+    print(json.dumps(proving.vocabulary(), ensure_ascii=False, indent=1) if args.json else proving.describe_vocabulary())
+
+
 def cmd_session_new(args: argparse.Namespace) -> None:
     session = Session.create(args.title, args.purpose, args.actor, args.sessions)
     set_active(session.id, args.sessions)
-    print(f"session {session.id} started and active\n  {session.directory}")
+    print(f"session {session.id} started and active\n  {session.directory}\n"
+          "  (a notebook: it records what you run. To assert a result, use 'kabbalah prove'.)")
 
 
 def cmd_session_list(args: argparse.Namespace) -> None:

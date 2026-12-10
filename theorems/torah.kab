@@ -1,0 +1,57 @@
+-- Claims about the Torah text itself.  These show the two things a proof can
+-- do that a calculation cannot: range over many things at once (forall), and
+-- point at the one thing that makes a claim true (a witness).
+
+-- Affliction, the rearrangement of delight, is a word of the Torah.
+-- The witness says where: the first word of the verse.
+theorem affliction_is_written : occurs(נגע, torah("Leviticus 13:9"))
+by witness(1)
+
+-- Delight itself is not written anywhere in the five books.  No witness can
+-- show an absence; the kernel looks at all 79,982 words.
+theorem delight_is_not_written : not occurs(ענג, torah("Torah"))
+
+-- Abraham and "in the wilderness": one value, one length, and both are written.
+theorem abraham_and_the_wilderness :
+    mishkal(אברהם, במדבר)
+    and occurs(אברהם, torah("Genesis 17:5"))
+    and occurs(במדבר, torah("Numbers 1:1"))
+by split(decide, witness(9), witness(5))
+
+-- From the first tav of Genesis, every fiftieth letter.
+theorem torah_at_fifty : skip(torah("Genesis"), start=6, step=50, count=4) = תורה
+
+-- No word of the Torah is longer than ten letters.
+theorem longest_word : forall w in words(torah("Torah")), length(w) <= 10
+
+-- Some reckoning gives חסד the value 75; the witness names it.
+theorem some_reckoning_gives_75 : exists m in reckonings, gematria(חסד, method=m) = 75
+by witness(musafi)
+
+-- Atbash undoes itself, on every verse of Deuteronomy.
+theorem atbash_is_its_own_inverse :
+    forall v in verses(torah("Deuteronomy")), atbash(atbash(v)) = v
+
+-- ============================================================================
+-- The Torah's own vowels
+-- ============================================================================
+
+-- The first word of the Torah, vowel by vowel.  A letter that carries no sign is 'none'.
+theorem vowels_of_the_first_word :
+    vowels(word(pointed_torah("Genesis 1:1"), 1)) = [sheva, tsere, none, hiriq, none, none]
+
+-- Reading the vowels changes nothing underneath: without them the text is the same, in all five books.
+theorem the_vowels_sit_on_the_same_letters : consonants(pointed_torah("Torah")) = torah("Torah")
+
+-- Some word of the first chapter carries a qubuts.  Two witnesses: the word, then the sign.
+theorem a_qubuts_in_the_first_chapter :
+    exists w in words(pointed_torah("Genesis 1")), exists s in signs(w), s = qubuts
+by witness(word(pointed_torah("Genesis 1:28"), 12), witness(qubuts))
+
+-- The first verse has none: there the kernel looks at every sign of every word.
+theorem no_qubuts_in_the_first_verse :
+    forall w in words(pointed_torah("Genesis 1:1")), not exists s in signs(w), s = qubuts
+
+-- A letter carrying two signs keeps both, in the order written (the nun of פני, Exodus 20:3).
+theorem a_letter_with_two_signs :
+    vowel(word(pointed_torah("Exodus 20:3"), 7), 2) = [qamats, patah]

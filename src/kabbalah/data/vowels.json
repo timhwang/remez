@@ -1,0 +1,196 @@
+{
+  "about": "The one mapping between vowel signs as written and the names the library uses. A sign is what is on the page, not how it is pronounced.",
+  "signs": {
+    "sheva": {
+      "hebrew": "שבא",
+      "marks": [
+        "ְ"
+      ]
+    },
+    "hataf_segol": {
+      "hebrew": "חטף סגול",
+      "marks": [
+        "ֱ"
+      ]
+    },
+    "hataf_patah": {
+      "hebrew": "חטף פתח",
+      "marks": [
+        "ֲ"
+      ]
+    },
+    "hataf_qamats": {
+      "hebrew": "חטף קמץ",
+      "marks": [
+        "ֳ"
+      ]
+    },
+    "hiriq": {
+      "hebrew": "חירק",
+      "marks": [
+        "ִ"
+      ]
+    },
+    "tsere": {
+      "hebrew": "צירי",
+      "marks": [
+        "ֵ"
+      ]
+    },
+    "segol": {
+      "hebrew": "סגול",
+      "marks": [
+        "ֶ"
+      ]
+    },
+    "patah": {
+      "hebrew": "פתח",
+      "marks": [
+        "ַ"
+      ]
+    },
+    "qamats": {
+      "hebrew": "קמץ",
+      "marks": [
+        "ָ",
+        "ׇ"
+      ]
+    },
+    "holam": {
+      "hebrew": "חולם",
+      "marks": [
+        "ֹ",
+        "ֺ"
+      ]
+    },
+    "qubuts": {
+      "hebrew": "קבוץ",
+      "marks": [
+        "ֻ"
+      ]
+    },
+    "shuruq": {
+      "hebrew": "שורק",
+      "marks": []
+    }
+  },
+  "shuruq": {
+    "letter": "ו",
+    "mark": "ּ",
+    "rule": "A vav that carries a dot and no vowel sign has the vowel shuruq. A vav that carries a dot and a vowel sign keeps that vowel; its dot is a dagesh and is ignored."
+  },
+  "none": "A letter with no vowel sign has the vowel 'none'.",
+  "ignored": {
+    "cantillation": [
+      "0591",
+      "0592",
+      "0593",
+      "0594",
+      "0595",
+      "0596",
+      "0597",
+      "0598",
+      "0599",
+      "059A",
+      "059B",
+      "059C",
+      "059D",
+      "059E",
+      "059F",
+      "05A0",
+      "05A1",
+      "05A2",
+      "05A3",
+      "05A4",
+      "05A5",
+      "05A6",
+      "05A7",
+      "05A8",
+      "05A9",
+      "05AA",
+      "05AB",
+      "05AC",
+      "05AD",
+      "05AE",
+      "05AF"
+    ],
+    "dagesh or mapiq (except in the shuruq rule)": [
+      "05BC"
+    ],
+    "meteg": [
+      "05BD"
+    ],
+    "rafe": [
+      "05BF"
+    ],
+    "shin dot": [
+      "05C1"
+    ],
+    "sin dot": [
+      "05C2"
+    ],
+    "upper and lower dots": [
+      "05C4",
+      "05C5"
+    ],
+    "paseq": [
+      "05C0"
+    ],
+    "sof pasuq": [
+      "05C3"
+    ],
+    "geresh and gershayim": [
+      "05F3",
+      "05F4"
+    ],
+    "joiners and direction marks": [
+      "034F",
+      "200C",
+      "200D",
+      "200E",
+      "200F"
+    ]
+  },
+  "word_separators": {
+    "maqaf": [
+      "05BE"
+    ],
+    "any white space": []
+  },
+  "sets": {
+    "five": [
+      "hiriq",
+      "shuruq",
+      "tsere",
+      "holam",
+      "qamats"
+    ],
+    "six": [
+      "hiriq",
+      "shuruq",
+      "tsere",
+      "holam",
+      "qamats",
+      "sheva"
+    ],
+    "twelve": [
+      "qamats",
+      "patah",
+      "tsere",
+      "segol",
+      "sheva",
+      "holam",
+      "hiriq",
+      "qubuts",
+      "shuruq",
+      "hataf_patah",
+      "hataf_segol",
+      "hataf_qamats"
+    ]
+  },
+  "sets_about": {
+    "five": "Pardes Rimmonim 30.4: ḥiriq, shuruq, tsere, ḥolam, qamats, in the order of the mnemonic פתוחי חותם.",
+    "six": "The five with sheva, which some include as a sixth.",
+    "twelve": "All twelve signs. The chapter says twelve without listing them; this is the conventional list and should be checked against the source."
+  }
+}

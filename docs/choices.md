@@ -4,6 +4,10 @@ The chart and the chapters behind it do not settle every detail a program
 needs. Each choice below is a default, and the parameter named changes it. They
 are written down so they can be argued with.
 
+The kernel reports these choices for you. A checked theorem lists every one that
+affected its result, marked `(default)` or `(stated)`; see
+[proofs.md](proofs.md#what-a-result-rests-on).
+
 ## The text
 
 - **The text is the Leningrad Codex**, with 304,850 letters against the 304,805
@@ -56,8 +60,25 @@ are written down so they can be argued with.
 - **The count for repeated pairs.** `tzeruf_count` reports the true number of
   written forms and, beside it, the count by the chapter's stated rule (divide
   by 2, 2, 3, 4), which gives 60 for three pairs where enumeration gives 90.
-- **Vowels.** The five-vowel set writes shuruq with the three-dot sign so that
-  no vav is added. The set of twelve is the conventional list of signs.
+
+## Vowels
+
+The full mapping is in [vowels.md](vowels.md).
+
+- **A vowel is a written sign, not a sound.** The two readings of sheva and of
+  qamats are one sign each.
+- **One mapping between marks and names**, kept as data. A vav with a dot and
+  no vowel sign is shuruq. Dagesh, shin and sin dots, meteg and cantillation
+  are ignored.
+- **A letter with two signs keeps both.** There are four in the Torah.
+- **The five vowels** are ḥiriq, shuruq, tsere, ḥolam, qamats, as the chapter's
+  mnemonic gives them. **The twelve** are the conventional list; the chapter
+  says twelve without naming them, and this should be checked against the source.
+- **Shuruq on a letter other than vav** is written by the vowel tool as that
+  letter followed by a vav with a dot, the way shuruq is written. The vav is
+  part of the sign, not a letter of the word, so claims name the vowel instead.
+- **Consonant operations refuse vocalized text.** No source consulted says where
+  the vowels go under a substitution or a permutation.
 
 ## Notarikon
 

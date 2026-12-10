@@ -1,10 +1,15 @@
-"""The pilot the chart suggests: permutation, Atbash and ordinary gematria, in one logged session.
+"""The pilot the chart suggests: permutation, Atbash and ordinary gematria.
 
     python examples/pilot.py
 
-ענג (delight) rearranges to נגע (affliction).  Both total 123: the computation
-verifies the rearrangement.  The session it writes to examples/sessions shows
-what a complete, verifiable log looks like.
+ענג (delight) rearranges to נגע (affliction), and both total 123.  The script
+shows the two halves of the library working together:
+
+1. **Explore** with the tools, inside a session.  The session is a notebook: it
+   records what was tried, and the log it writes to examples/sessions shows
+   what such a record looks like.  It proves nothing.
+2. **State and check** what the exploration suggested, as a formal claim the
+   kernel accepts or refuses.
 """
 import pathlib
 
@@ -31,3 +36,9 @@ session.finalize("ענג and נגע are arrangements of the same three letters a
 
 print(session.report())
 print(session.verify())
+
+# The exploration found an ordering.  Now the claim itself, with that ordering as its witness.
+certificate = kabbalah.prove("permutation(ענג, נגע) and hechrachi(ענג) = hechrachi(נגע)",
+                             by=f"split(witness({order}), decide)")
+print()
+print(kabbalah.proving.describe(certificate, explain=True))

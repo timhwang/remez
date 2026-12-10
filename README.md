@@ -1,12 +1,10 @@
 # Computational Kabbalah
 
-The Hebrew Torah, and the letter operations of R. Moshe Cordovero (the Ramak),
-as a library of small tools that a person or an AI agent can run and combine,
-with a log that records every step.
+The Hebrew Torah, the letter operations of R. Moshe Cordovero (the Ramak) as
+tools, and a small kernel that checks formal claims about them.
 
 In *Pardes Rimmonim*, Gate 30 (שער הצירוף), the Ramak sorts the mechanical ways
-of working on Hebrew letters into families. This repository implements each
-move as one tool:
+of working on Hebrew letters into families:
 
 | Family | What changes | Example |
 |---|---|---|
@@ -15,8 +13,19 @@ move as one tool:
 | **Gematria** גימטריא | A spelling becomes a number, by nine reckonings | חסד → 72 |
 | **Notarikon and skips** נוטריקון ודילוג | Letters are picked out by position | אל מלך נאמן → אמן |
 
-The tools compute the operation. What an operation means is the Ramak's
-exposition, and stays outside the code.
+This repository lets you do three things with them:
+
+| | What it is for | How |
+|---|---|---|
+| **Explore** | Run the moves, alone or in sequence, on the whole Torah or any part | 52 tools: `kabbalah run`, `kabbalah pipe` |
+| **Prove** | State that something is true and have it checked | A claim language and a kernel: `kabbalah prove`, `kabbalah check` |
+| **Keep notes** | Record an exploration so it can be traced and repeated | Sessions: `kabbalah session` |
+
+The line between the first two matters. The tools are for finding things and
+nothing they report is taken as established. A result counts as proved only
+when it has been stated as a claim and the kernel has checked it. The code
+computes letter operations; what an operation means is the Ramak's exposition,
+and stays outside the code.
 
 ## Try it
 
@@ -29,19 +38,30 @@ python3 -m venv .venv && .venv/bin/pip install -e .
 That puts the `kabbalah` command in `.venv/bin`. (To skip installing, use
 `PYTHONPATH=src python3 -m kabbalah` wherever `kabbalah` appears below.)
 
+Explore:
+
 ```bash
 kabbalah tools                                       # the 52 tools, by family
 kabbalah text "Genesis 1:1-3" --pointed              # read the Torah
 kabbalah run temurah_atbash --text יהוה              # מצפץ
 kabbalah run gematria_hechrachi --ref "Genesis 1:1"  # 2701
-kabbalah run tzeruf_is_permutation a=ענג b=נגע       # true; both total 123
 kabbalah run temurah_shem_72                         # the 72 triplets from Exodus 14:19-21
 kabbalah run gematria_find --ref Torah like=אברהם    # every word in the Torah worth 248
 ```
 
+Prove:
+
+```bash
+kabbalah prove 'hechrachi(ענג) = hechrachi(נגע)'                 # proved: 123 = 123
+kabbalah prove 'permutation(ענג, נגע)' --by 'witness([2, 3, 1])'  # proved, by the ordering given
+kabbalah prove 'hechrachi(חסד) = 73'                             # refused: the left side is 72
+kabbalah prove 'vowels(word(pointed_torah("Genesis 1:1"), 1)) = [sheva, tsere, none, hiriq, none, none]'
+kabbalah check theorems/                                         # the Ramak's chart and more, as 58 checked theorems
+```
+
 ## How it works
 
-Four ideas carry the whole codebase.
+### Exploring
 
 **1. Text is a passage.** A passage is lines of words, each line knowing its
 reference (`Genesis 1:1`). It comes from one of three places: a Torah
@@ -56,10 +76,6 @@ are pure functions: the same input always gives the same output.
 take it. Word and verse boundaries survive each step, so the first letters of
 each word can still be taken after a substitution. A data tool ends a chain.
 
-**4. A session records.** Run inside a session, every step is logged with its
-input, parameters and a hash of its output, so the final result can be traced
-back to the source text and re-run to confirm it.
-
 ```mermaid
 flowchart LR
     T[("Torah text")] -- "reference" --> P["passage"]
@@ -68,13 +84,71 @@ flowchart LR
     A -- "text" --> P2["passage"]
     P2 --> B{{"next tool"}}
     B -- "data" --> D["numbers, lists, tables"]
-    A -. "logged" .-> L[("session log")]
-    B -. "logged" .-> L
+    A -. "noted" .-> L[("session notebook")]
+    B -. "noted" .-> L
 ```
 
 Every tool is declared once, in a catalogue. The command line, the Python API,
 the agent interface and the session log are all generated from that catalogue,
 so a tool added in one place appears in all of them.
+
+### Proving
+
+**4. A theorem is a claim plus evidence.**
+
+```
+theorem delight_affliction :
+    permutation(ענג, נגע) and hechrachi(ענג) = hechrachi(נגע)
+by split(witness([2, 3, 1]), decide)
+```
+
+The claim says two things: נגע is a rearrangement of ענג, and the two words
+have the same value. The proof takes the two parts in turn. For the first it
+hands over a *witness*, the ordering 2, 3, 1. For the second it says `decide`:
+just calculate.
+
+**5. The kernel checks it.** It applies the ordering to ענג, gets נגע, and
+compares; then it computes 123 and 123, and compares. The kernel is a small,
+separate piece of code with its own definition of every operation. It never
+calls the tools, so a bug in a tool cannot make a false claim pass. Finding a
+proof can be hard and can be done by anything: a person, a tool, a search
+program. Checking one is simple, and only the kernel does it.
+
+**6. Every result says what it rests on.** A claim about letters and their
+values rests on nothing else. A claim that spells out letter names rests on
+how they are spelled, and the kernel reports it:
+
+```
+$ kabbalah prove 'shemi(יהוה) = hechrachi(אדם)'
+✓ claim
+    shemi(יהוה) = hechrachi(אדם)
+    ← evaluated: 45 = 45
+    rests on:
+      letter names  ה = הא, ו = ואו, י = יוד
+      convention    final letters ך ם ן ף ץ: counted as 20, 40, 50, 80, 90  (default)
+      convention    milui, the filling of he and vav: alef  (default)
+```
+
+Spell the letters another way and the claim is false. The report says exactly
+which choices the result depends on, and whether the claim stated them or left
+them to the default.
+
+```mermaid
+flowchart LR
+    C["claim"] --> K{{"kernel"}}
+    E["proof: decide, split, case, witness"] --> K
+    K -- "accepted" --> R["proved, and what it rests on"]
+    K -- "refused" --> X["not proved, and why"]
+    S["tools, people, search programs"] -. "suggest" .-> C
+    S -. "suggest" .-> E
+```
+
+### Keeping notes
+
+**7. A session is a notebook.** Run inside a session, every tool step is logged
+with its input, parameters and a hash of its output, so an exploration can be
+traced back to the source text and replayed. A session records what was run.
+It proves nothing: its notes and conclusion are free text that nothing checks.
 
 ### Follow one command through the code
 
@@ -93,45 +167,79 @@ kabbalah run temurah_atbash --ref "Genesis 1:1"
 | 7 | [session.py](src/kabbalah/session.py) `Session.run` | If a session is active: stores the output and appends a log entry |
 | 8 | [cli.py](src/kabbalah/cli.py) `show` | Prints `שגתבמא שגת …` |
 
+### Follow one claim through the code
+
+```bash
+kabbalah prove 'permutation(ענג, נגע)' --by 'witness([2, 3, 1])'
+```
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | [language.py](src/kabbalah/language.py) | Reads the claim and the proof into the kernel's data. This is outside the kernel |
+| 2 | [kernel/checker.py](src/kabbalah/kernel/checker.py) `check` | Unfolds `permutation` to its definition: *there is an ordering that turns one into the other* |
+| 3 | [kernel/checker.py](src/kabbalah/kernel/checker.py) `check` | The proof is a witness and the claim begins `exists`, so the rule fits. Confirms 2, 3, 1 is an ordering of three positions |
+| 4 | [kernel/definitions.py](src/kabbalah/kernel/definitions.py) `rearrange` | Applies the ordering to ענג by the kernel's own definition, giving נגע |
+| 5 | [kernel/checker.py](src/kabbalah/kernel/checker.py) `decide` | Compares the two sides: נגע = נגע |
+| 6 | [kernel/checker.py](src/kabbalah/kernel/checker.py) `Certificate` | Records the outcome, the explanation, and what the result rests on |
+| 7 | [proving.py](src/kabbalah/proving.py) `describe` | Prints the report |
+
 ## Where to go next
 
 | If you want to… | Go to |
 |---|---|
+| Write claims and proofs, or understand what the kernel trusts | [docs/proofs.md](docs/proofs.md) |
+| Make claims about vowels, and see how signs map to names | [docs/vowels.md](docs/vowels.md) |
+| Read the Ramak's chart as checked theorems | [theorems/chart.kab](theorems/chart.kab) |
+| See claims that range over the whole Torah | [theorems/torah.kab](theorems/torah.kab) |
 | See which tool performs which of the Ramak's moves | [docs/tools.md](docs/tools.md) |
 | Know what was decided where the source is silent | [docs/choices.md](docs/choices.md) |
-| Understand the log format and what `verify` checks | [docs/sessions.md](docs/sessions.md) |
+| Understand sessions and what `verify` checks | [docs/sessions.md](docs/sessions.md) |
 | Know which edition of the Torah this is, and its letter counts | [SOURCE.md](src/kabbalah/data/torah/SOURCE.md) |
-| See a finished, verified session | [examples/sessions/](examples/sessions/), written by [examples/pilot.py](examples/pilot.py) |
+| See exploring and proving used together | [examples/pilot.py](examples/pilot.py), and the notebook it wrote in [examples/sessions/](examples/sessions/) |
 | See a long sequence kept in a file | [examples/recipe.json](examples/recipe.json) |
-| Check a move against its worked example | [tests/test_ramak_examples.py](tests/test_ramak_examples.py) |
 
 ### A map of the code
 
-Listed in a good reading order. The first three files are short and everything
-else rests on them.
+The foundation, which everything rests on:
 
 | File | What it holds |
 |---|---|
 | [hebrew.py](src/kabbalah/hebrew.py) | The alphabet, final forms, ordinary letter values |
-| [text.py](src/kabbalah/text.py) | `Passage`: lines of words with references; cutting into words, verses or one unit |
-| [registry.py](src/kabbalah/registry.py) | The catalogue: `@tool`, parameter checking, `call`, `Result` |
-| [notarikon.py](src/kabbalah/notarikon.py) | The shortest family; read it to see what a tool looks like |
-| [temurah.py](src/kabbalah/temurah.py) | Substitution: one engine for every alphabet, plus the wheels |
-| [tzeruf.py](src/kabbalah/tzeruf.py) | Permutation: generating, counting, numbering arrangements; vowels |
-| [gematria.py](src/kabbalah/gematria.py) | The nine reckonings, letter names, Hebrew number words |
+| [text.py](src/kabbalah/text.py) | `Passage`: lines of words with references |
 | [corpus.py](src/kabbalah/corpus.py) | Loading the Torah; the reference grammar |
-| [runner.py](src/kabbalah/runner.py) | Running one tool or a sequence, with no logging |
-| [session.py](src/kabbalah/session.py) | The log: append, hash chain, lineage, verify, report |
+| [data/](src/kabbalah/data/) | The Torah, one verse per line; the alphabet tables; the spellings of letter names and number words; the vowel signs |
+
+The kernel, which decides what is proved. It uses only the foundation:
+
+| File | What it holds |
+|---|---|
+| [kernel/terms.py](src/kabbalah/kernel/terms.py) | The language of claims and proofs, as data |
+| [kernel/definitions.py](src/kabbalah/kernel/definitions.py) | What each operation *is*. The mathematical content |
+| [kernel/checker.py](src/kabbalah/kernel/checker.py) | Evaluating claims, the four proof rules, recording what a result rests on |
+
+Everything else, none of which the kernel depends on:
+
+| File | What it holds |
+|---|---|
+| [registry.py](src/kabbalah/registry.py) | The tool catalogue: `@tool`, parameter checking, `call`, `Result` |
+| [notarikon.py](src/kabbalah/notarikon.py) | The shortest tool family; read it to see what a tool looks like |
+| [temurah.py](src/kabbalah/temurah.py), [tzeruf.py](src/kabbalah/tzeruf.py), [gematria.py](src/kabbalah/gematria.py) | The other families: substitution, permutation, the nine reckonings |
+| [runner.py](src/kabbalah/runner.py) | Running one tool or a sequence |
+| [session.py](src/kabbalah/session.py) | The notebook: append, hash chain, lineage, verify, report |
+| [language.py](src/kabbalah/language.py) | Reading claims and proofs written as text |
+| [proving.py](src/kabbalah/proving.py) | Stating a claim, calling the kernel, formatting the report |
 | [cli.py](src/kabbalah/cli.py), [agent.py](src/kabbalah/agent.py) | The two outer faces: the command line, and tool definitions for a model |
-| [data/](src/kabbalah/data/) | The Torah, one verse per line, and the alphabet tables |
 
-Outside the package: [scripts/build_corpus.py](scripts/build_corpus.py) rebuilds
-the Torah files from the source edition, and [tests/](tests/) holds one test
-for each row of the Ramak's chart plus tests of the text and the log.
+A good reading order: `hebrew.py`, then `kernel/terms.py`, `kernel/definitions.py`
+and `kernel/checker.py` for the formal side; or `hebrew.py`, `text.py`,
+`registry.py` and `notarikon.py` for the tools.
 
-## Three ways to use it
+Outside the package: [theorems/](theorems/) holds the checked theorem files,
+[scripts/build_corpus.py](scripts/build_corpus.py) rebuilds the Torah files
+from the source edition, and [tests/](tests/) covers the chart's examples, the
+text, the sessions and the kernel.
 
-### The command line
+## Exploring with the tools
 
 A tool takes its text from `--ref`, `--text` or `--from STEP`, and its
 parameters as `name=value`. `kabbalah describe NAME` shows what a tool accepts.
@@ -160,39 +268,57 @@ kabbalah pipe --file examples/recipe.json --ref "Deuteronomy 6:4-9"
 Long results are shortened on screen: `--limit 0` prints everything, `--out FILE`
 saves the complete output, `--json` prints it as JSON.
 
-### Python
+## Stating and checking claims
 
-```python
-import kabbalah
+Claims go in a file, one theorem after another, or straight on the command line.
 
-kabbalah.run("temurah_atbash", text="יהוה").passage.text      # 'מצפץ'
-kabbalah.run("gematria_hechrachi", ref="Genesis 1:1").data
-kabbalah.pipeline(["temurah_atbash", ("gematria_hechrachi", {"scope": "word"})], ref="Exodus 3:14")
-kabbalah.torah().select("Exodus 14:19-21")                    # a Passage
+```bash
+kabbalah check theorems/chart.kab --explain    # every theorem, with how it was established
+kabbalah prove 'exists k in 0..21, wheel(אב, offset=k) = תש' --by 'witness(21)'
+kabbalah eval 'hechrachi(atbash(נגע))'         # 216, and what that value rests on
+kabbalah definitions                           # every function a claim may mention
 ```
 
-### An agent
+The functions have the tools' names without the family prefix: `atbash`,
+`hechrachi`, `shemi`, `initials`, `skip`. A claim compares terms (`=`, `<`),
+joins claims (`and`, `or`, `not`), and ranges over lists (`exists x in …`,
+`forall x in …`). There are four proof rules:
 
-Every tool has a typed definition, generated from the catalogue, in the shape
-the Claude Messages API takes as `tools`.
+| Proof | Fits a claim of the form | The kernel |
+|---|---|---|
+| `decide` | anything | evaluates the claim; it must come out true |
+| `split(p, …)` | `P and Q and …` | checks each part against its own proof |
+| `case(n, p)` | `P or Q or …` | checks the alternative named |
+| `witness(t, p)` | `exists x in LIST, P` | checks that t is in the list and that P holds of it |
 
-```python
-from kabbalah import Session, agent
+A claim can range over the whole text:
 
-tools = agent.tool_definitions()          # name, description, input_schema for each tool
-session = Session.create("…", actor="agent:claude")
-result = agent.handle(tool_name, tool_input, session=session)   # once per tool call the model makes
+```
+theorem affliction_is_written : occurs(נגע, torah("Leviticus 13:9"))
+by witness(1)
+
+theorem delight_is_not_written : not occurs(ענג, torah("Torah"))
+
+theorem longest_word : forall w in words(torah("Torah")), length(w) <= 10
 ```
 
-`handle` runs the call, logs it, and returns JSON. Errors come back as
-`{"error": …}` so the model can correct itself. Large outputs are shortened in
-the reply but stored whole; the model chains steps with `from_step` and keeps
-the record with `session_note`, `session_log`, `session_output` and
-`session_finalize`. From a shell, `kabbalah tools --schema` prints the
-definitions and `kabbalah call TOOL '{"ref": "Genesis 1:1"}'` runs one call
-with JSON in and out.
+Claims can be about vowels too. A vowel is a named written sign, read through
+one documented mapping ([docs/vowels.md](docs/vowels.md)):
 
-## Sessions
+```
+theorem a_vocalized_form_is_one_of_them :
+    exists p in vowel_patterns(2, set=five), vocalize(אב, vowels=p) = pointed("אִבָ")
+by witness([hiriq, qamats])
+
+theorem the_vowels_sit_on_the_same_letters : consonants(pointed_torah("Torah")) = torah("Torah")
+```
+
+Of the three Torah claims above, the first is proved by pointing at the word. The second has no witness, since
+nothing can point at an absence, so the kernel looks at all 79,982 words. The
+full notation, the trust boundary and the certificate format are in
+[docs/proofs.md](docs/proofs.md).
+
+## Keeping a notebook: sessions
 
 ```bash
 kabbalah session new "Name of 72" --purpose "Derive the triplets from Exodus 14:19-21"
@@ -204,28 +330,73 @@ kabbalah session verify      # check the chain and re-run every step
 kabbalah session report      # the session as a Markdown document
 ```
 
-A session is a folder holding an append-only `log.jsonl` and the complete
-output of every step. Each entry records who ran which tool, on what input,
-with which parameters, and a SHA-256 of what came out. Two properties make the
-record worth having. Entries are chained by hash, so a log edited afterwards
-fails `verify`. And because tools are deterministic, `verify` re-runs the whole
-session from the Torah text and confirms that each step reproduces its recorded
-output. Details and the entry format are in [docs/sessions.md](docs/sessions.md).
+A session is for drafts and explorations that do not attempt a formal claim.
+It is a folder holding an append-only `log.jsonl` and the complete output of
+every step. Entries are chained by hash, so a log edited afterwards fails
+`verify`, and because tools are deterministic `verify` can re-run the whole
+session and confirm each step reproduces its recorded output. That makes a
+session a reliable record of *what was run*. It does not make it a proof: the
+conclusion is whatever the author typed. When an exploration turns up something
+worth asserting, state it as a theorem. Details are in
+[docs/sessions.md](docs/sessions.md).
+
+## From Python, and from an agent
+
+```python
+import kabbalah
+
+kabbalah.run("temurah_atbash", text="יהוה").passage.text      # 'מצפץ'
+kabbalah.pipeline(["temurah_atbash", ("gematria_hechrachi", {"scope": "word"})], ref="Exodus 3:14")
+
+certificate = kabbalah.prove("permutation(ענג, נגע)", by="witness([2, 3, 1])")
+certificate.proved, certificate.assumptions                   # (True, [])
+kabbalah.check_file("theorems/chart.kab")                     # a list of certificates
+```
+
+For a language-model agent, every tool has a typed definition, generated from
+the catalogue, in the shape the Claude Messages API takes as `tools`.
+
+```python
+from kabbalah import Session, agent
+
+tools = agent.tool_definitions()          # name, description, input_schema for each tool
+session = Session.create("…", actor="agent:claude")
+result = agent.handle(tool_name, tool_input, session=session)   # once per tool call the model makes
+```
+
+The agent gets three groups of tools: the 52 exploring tools, three kernel
+tools (`kernel_prove`, `kernel_evaluate`, `kernel_vocabulary`) for formal
+claims, and four session tools for keeping its notebook. `handle` returns JSON,
+and errors come back as `{"error": …}` so the model can correct itself. From a
+shell, `kabbalah tools --schema` prints the definitions and
+`kabbalah call TOOL '{"ref": "Genesis 1:1"}'` runs one call with JSON in and out.
+
+A program that searches for proofs needs only the kernel: it can write the
+claim notation or build the kernel's data directly, and `kabbalah definitions
+--json` gives it the full vocabulary. See
+[docs/proofs.md](docs/proofs.md#from-python-and-for-programs-that-write-proofs).
 
 ## Before you trust a number
 
-Three things shape results more than any others. The full list is in
+Four things shape results more than any others. The kernel reports each one
+whenever it affects a theorem, and the full list is in
 [docs/choices.md](docs/choices.md).
 
 - **The text is the Leningrad Codex**, which has 304,850 letters against the
   304,805 usually counted in a scroll. Skips and positions counted over long
   distances will differ from a scroll-based edition.
 - **Final letters** count as their ordinary letters in gematria (ך = 20) unless
-  you pass `sofit=true`, and substitutions write finals at word ends unless you
-  pass `final_forms=false`.
+  you pass `sofit=true`. Results are written with final shapes at word ends.
+- **Vowels are written signs, not sounds**, and the operations on consonants
+  refuse vocalized text until the vowels are dropped explicitly.
 - **Spelling is part of the calculation** in the reckonings that expand a
   letter into its name or a number into its word. The defaults follow the
-  Ramak's own examples, and every spelling can be overridden.
+  Ramak's own examples.
+
+A proved theorem is a *valid* one, not necessarily a significant one. With this
+many operations and settings, many pairs of words can be linked by some chain:
+242 words in the Torah share Abraham's value of 248. The kernel tells you that
+a claim holds and what it rests on. Whether it matters is a separate question.
 
 ## Extending it
 
@@ -241,17 +412,22 @@ def initials_tool(passage: Passage, per: str, final_forms: bool) -> Passage:
 ```
 
 It then appears in `kabbalah tools`, in the agent definitions and in session
-logs with no other change. Return a `Passage` for a text tool, a `dict` for a
-data tool.
+logs with no other change.
+
+**Add an operation to the kernel.** Define it in
+[kernel/definitions.py](src/kabbalah/kernel/definitions.py) with `@define`,
+directly from letters and positions, and call `ctx.rests_on(...)` for any
+choice it embodies. Keep it independent of the tool, and add a test that the
+two agree. This is the one place where a mistake can make a false claim pass,
+so it deserves the most care.
 
 **Add a substitution alphabet.** Add its rows to
-[alphabets.json](src/kabbalah/data/alphabets.json) and it becomes a
-`temurah_<name>` tool. For a one-off, pass the rows to `temurah_custom`.
+[alphabets.json](src/kabbalah/data/alphabets.json). It becomes a
+`temurah_<name>` tool and a kernel function of the same name.
 
 **Use another edition of the Torah.** Write its verses in the three-column
 format described in [SOURCE.md](src/kabbalah/data/torah/SOURCE.md). Sessions
-record the checksums of the text they ran on, so results from different
-editions cannot be confused.
+and theorems both record the checksums of the text they used.
 
 **Run the tests.**
 
@@ -263,4 +439,6 @@ python3 -m pytest
 
 The taxonomy and its worked examples follow a chart of the letter operations in
 *Pardes Rimmonim*, Gate 30, chapters 1–8. The Hebrew text is the Unicode/XML
-Leningrad Codex (UXLC 2.6), from [Tanach.us](https://www.tanach.us).
+Leningrad Codex (UXLC 2.6), from [Tanach.us](https://www.tanach.us). The design
+of the kernel follows proof assistants such as [Lean](https://lean-lang.org):
+a small trusted checker, with everything that finds proofs kept outside it.

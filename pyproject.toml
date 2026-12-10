@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "computational-kabbalah"
-version = "0.1.0"
-description = "The Hebrew Torah and the Ramak's letter operations (tzeruf, temurah, gematria, notarikon) as callable, logged tools."
+version = "0.2.0"
+description = "The Hebrew Torah, the Ramak's letter operations as callable tools, and a small kernel that checks formal claims about them."
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = []

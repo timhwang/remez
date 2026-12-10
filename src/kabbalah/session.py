@@ -1,4 +1,13 @@
-"""Sessions: a traceable record of every operation that led to a result.
+"""Sessions: a notebook for exploring.
+
+A session records what was run while working something out: which tools, on
+which text, with which settings, in what order.  It is the place for drafts,
+dead ends and half-formed ideas, kept so that they can be traced and repeated.
+
+A session makes no formal claims.  Its notes and its conclusion are free text
+that nothing checks; ``verify`` confirms only that the recorded steps still
+produce the recorded outputs.  To assert that something is *true*, state it as
+a theorem and have the kernel check it (:mod:`kabbalah.proving`).
 
 A session is a folder::
 
@@ -92,7 +101,7 @@ class Session:
         (directory / "steps").mkdir(parents=True)
         (directory / "log.jsonl").touch()
         session = cls(directory)
-        session._append({"type": "init", "actor": actor, "title": title, "purpose": purpose,
+        session._append({"type": "init", "kind": "exploration", "actor": actor, "title": title, "purpose": purpose,
                          "library": f"kabbalah {__version__}", "text": torah().fingerprint()})
         return session
 
@@ -228,7 +237,10 @@ class Session:
                              "step": int(step) if step is not None else None})
 
     def finalize(self, conclusion: str = "", step: int | None = None, actor: str | None = None) -> dict:
-        """Name the final output (default: the last step), record the conclusion, and close the session."""
+        """Name the final output (default: the last step), record the conclusion, and close the session.
+
+        The conclusion is a free-text summary.  Nothing checks it; see the module docstring.
+        """
         entries = self._require_open()
         step = int(step) if step is not None else self.last_step()
         if step is None:
@@ -304,6 +316,9 @@ class Session:
         lines = [f"# {info['title']}", ""]
         if info["purpose"]:
             lines += [info["purpose"], ""]
+        lines += ["*An exploration log. It records what was run and can be replayed, but it proves nothing: "
+                  "notes and conclusions here are unchecked. Formal claims are stated as theorems and checked "
+                  "by the kernel (`kabbalah prove`, `kabbalah check`).*", ""]
         text = entries[0]["text"]
         lines += [f"- Session: `{self.id}` ({info['status']})", f"- Started: {info['created']} by {info['actor']}",
                   f"- Text: {text['title']}, {text['edition']}", f"- Library: {entries[0]['library']}", "", "## Steps", ""]

@@ -1,0 +1,165 @@
+-- The worked examples of the chart "The Ramak's moves" (Pardes Rimmonim, Gate 30),
+-- each stated as a theorem and checked by the kernel.
+--
+--     kabbalah check theorems/chart.kab --explain
+--
+-- A theorem with no "by" is proved by evaluating it.
+
+-- ============================================================================
+-- Tzeruf, chapters 1–4: the same letters in another order
+-- ============================================================================
+
+theorem three_letters_six_houses : arrangements(אבג) = 6
+
+theorem an_arrangement_of_three : rearrange(אבג, order=[3, 1, 2]) = גאב
+
+-- Four possible first letters, and six arrangements of the remaining three after each.
+theorem four_blocks_of_six : arrangements(שלמה) = 4 * arrangements(למה) and arrangements(למה) = 6
+
+theorem a_doubled_letter : arrangements(אהיה) = 12
+
+theorem several_doubled_letters :
+    arrangements(אאבב) = 6 and arrangements(אאבבג) = 30 and arrangements(אאבבגג) = 90
+
+-- The chapter's stated rule gives 60 for three pairs; counting the written forms gives 90.
+theorem transmitted_count_differs : not arrangements(אאבבגג) = 60
+
+theorem the_name_has_twelve_visible_forms : arrangements(יהוה) = 12
+
+-- אין and אני: the same letters, the same leading letter, the remainder reversed.
+theorem ayin_and_ani :
+    permutation(אין, אני)
+    and skip(אין, start=1, step=3) = skip(אני, start=1, step=3)
+    and reverse(skip(אין, start=2, step=1)) = skip(אני, start=2, step=1)
+by split(witness([1, 3, 2]), decide, decide)
+
+-- Chapter 4: keep the consonants and vary the vowel at every position.
+-- Five vowels give 25 forms of two letters and 125 of three; sheva as a sixth; all twelve signs.
+theorem vowel_permutations_counted :
+    vocalizations(אב, set=five) = 25 and vocalizations(אבג, set=five) = 125
+    and vocalizations(אב, set=six) = 36 and vocalizations(אב, set=twelve) = 144
+
+-- One of those 25 forms, picked out by its pattern of vowels.
+theorem a_vocalized_form_is_one_of_them :
+    exists p in vowel_patterns(2, set=five), vocalize(אב, vowels=p) = pointed("אִבָ")
+by witness([hiriq, qamats])
+
+-- The mnemonic for the five vowels carries exactly those five signs, in order.
+theorem the_mnemonic_carries_the_five :
+    signs(pointed("פִּתּוּחֵי חוֹתָם")) = vowel_set(set=five)
+
+-- The pilot: delight rearranges to affliction, and the computation confirms it.
+theorem delight_affliction :
+    permutation(ענג, נגע) and hechrachi(ענג) = 123 and hechrachi(נגע) = 123
+by split(witness([2, 3, 1]), decide, decide)
+
+-- ============================================================================
+-- Temurah, chapters 5–7: one letter exchanged for another
+-- ============================================================================
+
+theorem advance_one_letter : avgad(יהוה) = כוזו
+
+theorem reflect_the_alphabet : atbash(יהוה) = מצפץ
+
+-- In the paired reading bet exchanges with alef; under the successor rule it advances to gimel.
+theorem pairs_differ_from_successor : yashar(ב) = א and avgad(ב) = ג
+
+theorem grouped_columns : achas_beta(אחס) = חסא and achas_beta(זנשת) = נשתז
+
+theorem grouped_columns_by_column : achas_beta(א, columns=[1, 3]) = ס
+
+-- איק groups 1, 10, 100.  The final shapes are letters of their own here: he, nun, final kaf.
+theorem units_tens_hundreds :
+    ayak_bachar(איק) = יקא
+    and hechrachi(א) = 1 and hechrachi(י) = 10 and hechrachi(ק) = 100
+    and ayak_bachar(ה) = נ and ayak_bachar(נ) = ך and ayak_bachar(ך) = ה
+
+theorem exchange_halves : albam(אב) = לם
+
+-- The four opening pairs of Atbaḥ each sum to ten, and each pair exchanges.
+theorem atbach_opening_pairs :
+    forall pair in [אט, בח, גז, דו], hechrachi(pair) = 10 and atbach(pair) = reverse(pair)
+
+theorem reverse_alphabet : tashrak(בא) = את
+
+theorem a_name_reversed : reverse(יהוה) = הוהי
+
+-- Offset 21 of the reflected wheel is Atbash, on every word of the first chapter.
+theorem wheel_21_is_atbash :
+    forall w in words(torah("Genesis 1")), wheel(w, offset=21) = atbash(w)
+
+-- The next setting in the direction of rotation begins אש, בר.
+theorem the_next_setting : wheel(אב, offset=20) = שר
+
+-- At offset 2, bet and mem face themselves and are paired with each other.
+-- (Left unpaired they stay put; the result is written בם, with a final mem at the word's end.)
+theorem the_extra_pair :
+    wheel(במ, offset=2) = מב and wheel(במ, offset=2, pair_fixed=false) = בם
+
+-- Some setting of the wheel turns אב into תש: here is the one.
+theorem some_setting_reflects : exists k in 0..21, wheel(אב, offset=k) = תש
+by witness(21)
+
+def sea := torah("Exodus 14:19-21")
+
+theorem three_verses_of_seventy_two : forall v in verses(sea), length(v) = 72
+
+theorem the_72_triplets : word_count(shem_72(sea)) = 72 and word(shem_72(sea), 1) = והו
+
+-- ============================================================================
+-- Gematria, chapter 8: the nine reckonings
+-- ============================================================================
+
+theorem reckoning_1_higher_place : reduce(5 * 216) = 81 and hechrachi(אנכי) = 81
+
+theorem reckoning_2_through_the_letter : kidmi(ד) = 10 and kidmi(כ) = 75
+
+theorem reckoning_3_ordinary : hechrachi(חסד) = 72 and hechrachi(גבורה) = 216 and hechrachi(אריה) = 216
+
+theorem reckoning_4_added : musafi(חסד, add=letters) = 75 and musafi(חסד, add=word) = 73
+
+theorem reckoning_5_square_of_total : meruba_klali(דוד) = 196
+
+theorem reckoning_6_squares_of_letters : meruba_prati(דוד) = 68 and meruba_prati(ג) = 9
+
+theorem reckoning_7_letter_names :
+    milui(יהוה) = "יוד הא ואו הא" and shemi(יהוה) = 45 and hechrachi(אדם) = 45
+
+-- The four fillings of the Name.
+theorem the_four_fillings :
+    shemi(יהוה, milui=yod) = 72 and shemi(יהוה, milui=sag) = 63
+    and shemi(יהוה, milui=alef) = 45 and shemi(יהוה, milui=heh) = 52
+
+theorem reckoning_8_number_word : spell(10) = עשרה and mispari(י) = 575
+
+theorem reckoning_9_fill_count_spell : gadol(י) = 620 and hechrachi(כתר) = 620
+
+-- Value and length together: the Ramak's preferred match.
+theorem abraham_and_raziel : mishkal(אברהם, רזיאל) and hechrachi(אברהם) = 248 and length(אברהם) = 5
+
+-- Two yods are worth one kaf, so חיים and חכם have one value.
+theorem join_letters_by_value : hechrachi(יי) = hechrachi(כ) and hechrachi(חיים) = hechrachi(חכם)
+
+theorem two_names_combined :
+    hechrachi(יהוה) + hechrachi(אדני) = 91
+    and forall w in [אמן, סוכה, מלאך], hechrachi(w) = 91
+
+-- ============================================================================
+-- Notarikon and skips: letters chosen by position
+-- ============================================================================
+
+def phrase := "אל מלך נאמן"
+
+theorem word_initials : initials(phrase) = אמן
+
+theorem word_endings : finals(phrase) = לכן
+
+theorem word_interiors : interiors(phrase) = "ל אם"
+
+theorem verse_openings_and_endings :
+    verse_initials(torah("Genesis 1:1-2")) = בו and verse_finals(torah("Genesis 1:1-2")) = צם
+
+-- The chapter's example uses the fuller spelling הנסתרות; the Torah itself writes הנסתרת.
+theorem letters_at_intervals :
+    skip("הנסתרות ליהוה אלהינו", start=1, step=2, group=3) = "הסר תיו אהן"
+    and word(torah("Deuteronomy 29:28"), 1) = הנסתרת

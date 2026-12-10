@@ -1,5 +1,9 @@
 """The library as tools for a language-model agent.
 
+Three groups of tools are offered: the exploring tools (one per move), the
+kernel tools (``kernel_prove``, ``kernel_evaluate``, ``kernel_vocabulary``) for
+formal claims, and the session tools for keeping a notebook of the exploration.
+
 :func:`tool_definitions` returns one definition per tool in the shape the
 Claude Messages API expects (``name``, ``description``, ``input_schema``);
 :func:`handle` executes a tool call and returns a JSON-ready result.  Give
@@ -16,7 +20,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from . import registry
+from . import kernel, proving, registry
+from .language import ParseError
 from .registry import FAMILIES, ToolError
 from .runner import run
 from .session import Session
@@ -47,14 +52,39 @@ SESSION_TOOLS = [
          "max_rows": {"type": "integer", "description": "Longest list to return (default 200)."},
          "max_chars": {"type": "integer", "description": "Most characters of text to return (default 20000)."}}}},
     {"name": "session_finalize",
-     "description": "Name the final output of the session, record the conclusion, and close the session.",
+     "description": "Name the final output of the session, record a free-text summary, and close the session. "
+                    "The session is a notebook and the summary is not checked; to establish that something is true, "
+                    "use kernel_prove.",
      "input_schema": {"type": "object", "required": ["conclusion"], "properties": {
          "conclusion": {"type": "string", "description": "What was found, and how the steps support it."},
          "step": {"type": "integer", "description": "The step whose output is the final result (default: the last)."}}}},
 ]
 
 
-def tool_definitions(family: str | None = None, session_tools: bool = True) -> list[dict]:
+KERNEL_TOOLS = [
+    {"name": "kernel_prove",
+     "description": "State a formal claim and have the kernel check it. This is the only way to establish that "
+                    "something is true: the other tools explore, the kernel judges. Give the claim in the claim "
+                    "language, e.g. 'hechrachi(ענג) = hechrachi(נגע)' or 'permutation(ענג, נגע)', and optionally a "
+                    "proof: decide (the default: evaluate it), split(p, …) for 'and', case(n, p) for 'or', "
+                    "witness(term, p) for 'exists'. Returns whether it is proved, why not if not, the explanation, "
+                    "and everything the result rests on. Call kernel_vocabulary for the functions available.",
+     "input_schema": {"type": "object", "required": ["claim"], "properties": {
+         "claim": {"type": "string", "description": "The proposition to check."},
+         "proof": {"type": "string", "description": "The proof; omit to decide by evaluation."}}}},
+    {"name": "kernel_evaluate",
+     "description": "Evaluate a term with the kernel's own definitions, e.g. 'hechrachi(atbash(נגע))' or "
+                    "'initials(torah(\"Genesis 1:1\"))'. Returns the value and what it rests on.",
+     "input_schema": {"type": "object", "required": ["term"], "properties": {
+         "term": {"type": "string", "description": "The term to evaluate."}}}},
+    {"name": "kernel_vocabulary",
+     "description": "List everything a claim may mention: the kernel's functions with their settings, the named "
+                    "claims, the lists to quantify over, and the proof rules.",
+     "input_schema": {"type": "object", "properties": {}}},
+]
+
+
+def tool_definitions(family: str | None = None, session_tools: bool = True, kernel_tools: bool = True) -> list[dict]:
     """Definitions for every tool (or one family), ready to pass as ``tools=`` to the Messages API."""
     definitions = []
     for spec in registry.catalogue(family):
@@ -73,7 +103,7 @@ def tool_definitions(family: str | None = None, session_tools: bool = True) -> l
         definitions.append({"name": spec.name, "description": description,
                             "input_schema": {"type": "object", "properties": properties,
                                              "required": [p.name for p in spec.params if p.required]}})
-    return definitions + (SESSION_TOOLS if session_tools else [])
+    return definitions + (KERNEL_TOOLS if kernel_tools else []) + (SESSION_TOOLS if session_tools else [])
 
 
 def handle(name: str, arguments: dict | None = None, session: Session | None = None,
@@ -83,6 +113,8 @@ def handle(name: str, arguments: dict | None = None, session: Session | None = N
     try:
         if name.startswith("session_"):
             return _session_call(name, arguments, session)
+        if name.startswith("kernel_"):
+            return _kernel_call(name, arguments)
         ref, text, from_step, note = (arguments.pop(key, None) for key in RESERVED)
         if session is None:
             if from_step is not None:
@@ -91,8 +123,21 @@ def handle(name: str, arguments: dict | None = None, session: Session | None = N
         step = session.run(name, ref=ref, text=text, from_step=from_step, note=note or "", **arguments)
         return {"step": step.seq, **step.result.to_json(max_rows, max_chars),
                 "stored": step.entry["output"]["file"], "sha256": step.entry["output"]["sha256"]}
-    except ToolError as error:
+    except (ToolError, ParseError, kernel.KernelError) as error:
         return {"error": str(error)}
+
+
+def _kernel_call(name: str, arguments: dict) -> dict:
+    """Formal claims go straight to the kernel.  They are not logged to a session: a session is a notebook."""
+    if name == "kernel_prove":
+        return proving.prove(arguments["claim"], arguments.get("proof")).to_json()
+    if name == "kernel_evaluate":
+        value, assumptions = proving.evaluate(arguments["term"])
+        return {"term": arguments["term"], "value": kernel.show_value(value, 4000),
+                "rests_on": [a.to_json() for a in assumptions]}
+    if name == "kernel_vocabulary":
+        return proving.vocabulary()
+    raise ToolError(f"no tool named {name!r}")
 
 
 def _session_call(name: str, arguments: dict, session: Session | None) -> dict:

@@ -1,7 +1,12 @@
 # The tools, against the Ramak's chart
 
 Every row of the chart of *Pardes Rimmonim*, Gate 30, and the tool that performs
-it. Tools marked **text** return text, so another tool can follow them; the
+it. The tools are for exploring: they list, search and enumerate. To assert a
+result, state it as a claim for the kernel, which has its own definition of
+each operation under the tool's name without the family prefix (`atbash`,
+`hechrachi`, `initials`); see [proofs.md](proofs.md).
+
+Tools marked **text** return text, so another tool can follow them; the
 rest return data (numbers, lists, tables). `kabbalah describe NAME` shows a
 tool's parameters, and each row has a test in
 [tests/test_ramak_examples.py](../tests/test_ramak_examples.py).
@@ -17,7 +22,7 @@ Code: [tzeruf.py](../src/kabbalah/tzeruf.py)
 | Count the arrangements, with the chapter's own count where it differs | `tzeruf_count` |
 | Distinguish identical letters by role (צירוף רוחני) | `tzeruf_spiritual` |
 | Read a permutation by its leading letter (האות הגוברת) | `tzeruf_dominant` |
-| Vary the vowel at every position (צירוף הניקוד) | `tzeruf_vowels` |
+| Vary the vowel at every position (צירוף הניקוד); see [vowels.md](vowels.md) | `tzeruf_vowels` |
 | Apply one chosen arrangement — **text** | `tzeruf_rearrange` |
 | Check a rearrangement; find rearrangements in the Torah | `tzeruf_is_permutation`, `tzeruf_find_anagrams` |
 

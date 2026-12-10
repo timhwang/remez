@@ -1,8 +1,22 @@
-# Sessions and the log
+# Sessions: a notebook for exploring
 
-A session is the record of one piece of work: every tool run, in order, with
-enough detail to trace the final output back to the text it came from and to
-run it all again. Code: [session.py](../src/kabbalah/session.py).
+A session is the record of one piece of exploratory work: every tool run, in
+order, with enough detail to trace an output back to the text it came from and
+to run it all again. It is the place for drafts, dead ends and half-formed
+ideas. Code: [session.py](../src/kabbalah/session.py).
+
+**A session makes no formal claims.** Its notes and its conclusion are free
+text that nothing checks, and `verify` confirms only that the recorded steps
+still produce the recorded outputs. When exploring turns up something you want
+to assert, state it as a theorem and have the kernel check it; see
+[proofs.md](proofs.md).
+
+| | Session | Theorem |
+|---|---|---|
+| For | Exploring, drafting, keeping track | Asserting that something is true |
+| Says | "These steps were run and gave this output" | "This claim holds, and here is why" |
+| Checked by | Replaying the tools | The kernel, which does not use the tools |
+| Conclusion | Free text, unchecked | A formal statement, accepted or refused |
 
 ## The life of a session
 

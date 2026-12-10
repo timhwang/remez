@@ -10,12 +10,13 @@ arrangement therefore has a stable number, its *index*, counted from 0.
 from __future__ import annotations
 
 import itertools
+import json
 import math
 from collections import Counter
 from typing import Iterator
 
 from . import hebrew
-from .corpus import expression
+from .corpus import DATA, expression
 from .registry import FINAL_FORMS, Param, ToolError, big, check_budget, scope_param, tool
 from .text import Line, Passage
 
@@ -266,25 +267,21 @@ def dominant_tool(passage: Passage, scope: str, base: str | None, sefirot: dict 
                                                  + (f", remainder {r['remainder_order']}" if "remainder_order" in r else ""))}
 
 
-VOWELS = {
-    "hiriq": "ִ", "tsere": "ֵ", "segol": "ֶ", "patah": "ַ", "qamats": "ָ",
-    "holam": "ֹ", "qubuts": "ֻ", "shuruq": "וּ", "sheva": "ְ",
-    "hataf_segol": "ֱ", "hataf_patah": "ֲ", "hataf_qamats": "ֳ",
-}
-VOWEL_SETS = {
-    # פתוחי חותם: i, u, e, o, a.  The u is written with the three-dot sign so
-    # that no extra vav enters the consonants.
-    "five": ("hiriq", "qubuts", "tsere", "holam", "qamats"),
-    "six": ("hiriq", "qubuts", "tsere", "holam", "qamats", "sheva"),
-    "twelve": ("qamats", "patah", "tsere", "segol", "sheva", "holam", "hiriq", "qubuts", "shuruq",
-               "hataf_patah", "hataf_segol", "hataf_qamats"),
-}
+# The vowel signs and the named sets come from data/vowels.json, the same table
+# the kernel reads.  A sign is written with its mark; shuruq has no mark of its
+# own and is written the usual way, as a vav with a dot after the letter.
+_VOWEL_TABLE = json.loads((DATA / "vowels.json").read_text(encoding="utf-8"))
+VOWELS = {name: (sign["marks"][0] if sign["marks"] else _VOWEL_TABLE["shuruq"]["letter"] + _VOWEL_TABLE["shuruq"]["mark"])
+          for name, sign in _VOWEL_TABLE["signs"].items()}
+VOWEL_SETS = {name: tuple(members) for name, members in _VOWEL_TABLE["sets"].items()}
 
 
 @tool("tzeruf_vowels", family="tzeruf", hebrew="צירוף הניקוד", source="30.4", returns="data",
       summary="Keep the consonants fixed and vary the vowel under every letter. With k vowels and n "
               "letters there are kⁿ vocalized forms. Sets: 'five' (ḥiriq, shuruq, tsere, ḥolam, qamats "
-              "— פתוחי חותם), 'six' (with sheva), 'twelve' (all signs), or your own list.",
+              "— פתוחי חותם), 'six' (with sheva), 'twelve' (all signs), or your own list. Each form is given "
+              "written out and as a list of vowel names; the names are what a formal claim uses "
+              "(vocalize(…, vowels=[…])), since a written shuruq adds a vav that is not a letter of the word.",
       params=(scope_param("word"),
               Param("vowels", "string", "five", "Which set of vowel signs to use.", choices=tuple(VOWEL_SETS)),
               Param("custom", "array", None, "Your own list of vowel names instead of a set: " + ", ".join(VOWELS)),
@@ -302,13 +299,14 @@ def vowels_tool(passage: Passage, scope: str, vowels: str, custom: list | None, 
     for unit in units:
         letters = unit.letters
         total = k ** len(letters)
-        forms = []
+        forms, patterns = [], []
         for number in range(offset, min(offset + limit, total)):
             digits = [(number // k ** (len(letters) - 1 - place)) % k for place in range(len(letters))]
             forms.append("".join(letter + VOWELS[names[d]] for letter, d in zip(letters, digits)))
+            patterns.append([names[d] for d in digits])
         rows.append({"unit": unit.label, "letters": letters,
                      "count": big(total) if len(letters) <= 400 else None,
-                     "offset": offset, "forms": forms})
+                     "offset": offset, "forms": forms, "patterns": patterns})
     return {"move": "צירוף הניקוד", "scope": scope, "vowels": list(names), "results": rows,
             "summary": _summary(rows, lambda r: f"{r['letters']}: {k} vowels on {len(r['letters'])} letters "
                                                  f"= {r['count']} forms")}

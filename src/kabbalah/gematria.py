@@ -8,9 +8,10 @@ every such choice is a parameter and is recorded with the result.
 from __future__ import annotations
 
 import itertools
+import json
 
 from . import hebrew
-from .corpus import expression
+from .corpus import DATA, expression
 from .hebrew import ALPHABET, VALUES
 from .registry import FINAL_FORMS, Param, ToolError, check_budget, scope_param, tool
 from .text import Line, Passage, Unit
@@ -19,22 +20,12 @@ from .text import Line, Passage, Unit
 # Spellings
 # ---------------------------------------------------------------------------
 
-#: Letter names (milui).  He and vav vary by system; see MILUI.
-LETTER_NAMES = dict(zip(ALPHABET, (
-    "אלף בית גימל דלת הא ואו זין חית טית יוד כף למד מם נון סמך עין פא צדי קוף ריש שין תו").split()))
-
-#: The four classical fillings of the divine Name differ only in he and vav.
-MILUI = {
-    "alef": {"ה": "הא", "ו": "ואו"},  # מ״ה = 45
-    "yod": {"ה": "הי", "ו": "ויו"},  # ע״ב = 72
-    "sag": {"ה": "הי", "ו": "ואו"},  # ס״ג = 63
-    "heh": {"ה": "הה", "ו": "וו"},  # ב״ן = 52
-}
-
-UNITS = "אחד שנים שלשה ארבעה חמשה ששה שבעה שמנה תשעה".split()
-TENS = "עשרה עשרים שלשים ארבעים חמשים ששים שבעים שמנים תשעים".split()
-HUNDREDS = ["מאה", "מאתים"] + [f"{w} מאות" for w in "שלש ארבע חמש שש שבע שמנה תשע".split()]
-THOUSANDS = ["אלף", "אלפים"] + [f"{w} אלפים" for w in "שלשת ארבעת חמשת ששת שבעת שמנת תשעת עשרת".split()]
+#: The spellings both this module and the kernel use: letter names (milui), the
+#: four classical fillings of he and vav, and the Hebrew number words.
+_SPELLINGS = json.loads((DATA / "spellings.json").read_text(encoding="utf-8"))
+LETTER_NAMES: dict[str, str] = _SPELLINGS["letter_names"]
+MILUI: dict[str, dict[str, str]] = _SPELLINGS["milui"]
+UNITS, TENS, HUNDREDS, THOUSANDS = (_SPELLINGS["number_words"][k] for k in ("units", "tens", "hundreds", "thousands"))
 
 
 def letter_names(milui: str = "alef", spellings: dict | None = None) -> dict[str, str]:
