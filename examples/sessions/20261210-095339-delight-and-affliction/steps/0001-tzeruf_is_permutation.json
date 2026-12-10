@@ -1,0 +1,14 @@
+{
+ "a": "ענג",
+ "arrangements": 6,
+ "b": "נגע",
+ "index": 3,
+ "is_permutation": true,
+ "order": [
+  2,
+  3,
+  1
+ ],
+ "value_a": 123,
+ "value_b": 123
+}

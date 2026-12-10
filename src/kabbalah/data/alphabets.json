@@ -1,0 +1,128 @@
+{
+  "avgad": {
+    "hebrew": "אבג״ד",
+    "source": "30.5, 30.7",
+    "kind": "sequence",
+    "about": "The straight alphabet as one ring; each letter becomes the next.",
+    "rows": [
+      "אבגדהוזחטיכלמנסעפצקרשת"
+    ]
+  },
+  "tashrak": {
+    "hebrew": "תשר״ק",
+    "source": "30.5",
+    "kind": "sequence",
+    "about": "The alphabet read from tav back to alef; each letter becomes the one before it.",
+    "rows": [
+      "תשרקצפעסנמלכיטחזוהדגבא"
+    ]
+  },
+  "atbash": {
+    "hebrew": "אתב״ש",
+    "source": "30.5–7",
+    "kind": "pairs",
+    "about": "First with last, second with next-to-last, and so inward.",
+    "rows": [
+      "את",
+      "בש",
+      "גר",
+      "דק",
+      "הצ",
+      "ופ",
+      "זע",
+      "חס",
+      "טנ",
+      "ימ",
+      "כל"
+    ]
+  },
+  "albam": {
+    "hebrew": "אלב״ם",
+    "source": "30.5",
+    "kind": "pairs",
+    "about": "Each of the first eleven letters with the letter eleven places on.",
+    "rows": [
+      "אל",
+      "במ",
+      "גנ",
+      "דס",
+      "הע",
+      "ופ",
+      "זצ",
+      "חק",
+      "טר",
+      "יש",
+      "כת"
+    ]
+  },
+  "atbach": {
+    "hebrew": "אטב״ח",
+    "source": "30.5",
+    "kind": "pairs",
+    "about": "The pairs of the chapter's table. The four opening pairs each sum to ten.",
+    "rows": [
+      "אט",
+      "בח",
+      "גז",
+      "דו",
+      "הנ",
+      "יצ",
+      "כפ",
+      "לע",
+      "מס",
+      "קת",
+      "רש"
+    ]
+  },
+  "yashar": {
+    "hebrew": "אלפא ביתא הישר",
+    "source": "30.5",
+    "kind": "pairs",
+    "about": "The straight alphabet read in adjacent pairs.",
+    "rows": [
+      "אב",
+      "גד",
+      "הו",
+      "זח",
+      "טי",
+      "כל",
+      "מנ",
+      "סע",
+      "פצ",
+      "קר",
+      "שת"
+    ]
+  },
+  "achas_beta": {
+    "hebrew": "אח״ס בט״ע",
+    "source": "30.5–7",
+    "kind": "groups",
+    "about": "Three rows of seven read in columns; tav joins the last group.",
+    "rows": [
+      "אחס",
+      "בטע",
+      "גיפ",
+      "דכצ",
+      "הלק",
+      "ומר",
+      "זנשת"
+    ]
+  },
+  "ayak_bachar": {
+    "hebrew": "אי״ק בכ״ר",
+    "source": "30.5, 30.7",
+    "kind": "groups",
+    "about": "Units, tens and hundreds of the same digit. The five final shapes are separate letters here (500–900).",
+    "rows": [
+      "איק",
+      "בכר",
+      "גלש",
+      "דמת",
+      "הנך",
+      "וסם",
+      "זען",
+      "חפף",
+      "טצץ"
+    ]
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "title": "Torah, Unicode/XML Leningrad Codex",
+  "publisher": "Tanach.us Inc.",
+  "books": [
+    {
+      "book": "Genesis",
+      "file": "01-genesis.tsv",
+      "edition": "Unicode/XML Leningrad Codex (UXLC)",
+      "version": "UXLC 2.6",
+      "build": "27.7",
+      "chapters": 50,
+      "verses": 1533,
+      "words": 20613,
+      "letters": 78069,
+      "sha256": "52dce098712290059960dc43e0bc6aed54674b84ea2402e4d006b8e3409c1ef8",
+      "source_url": "https://www.tanach.us/Books/Genesis.xml",
+      "source_sha256": "6c1aa3a69b57b77332d054f3ae9a01faa79b5fb1c2e7d08995a1ace82ff5a92b"
+    },
+    {
+      "book": "Exodus",
+      "file": "02-exodus.tsv",
+      "edition": "Unicode/XML Leningrad Codex (UXLC)",
+      "version": "UXLC 2.6",
+      "build": "27.7",
+      "chapters": 40,
+      "verses": 1213,
+      "words": 16713,
+      "letters": 63531,
+      "sha256": "e52706c38b5a2dd3ccc026e50b9284001797be91cbc1710ca930d48480b4a19d",
+      "source_url": "https://www.tanach.us/Books/Exodus.xml",
+      "source_sha256": "863d34307358ae5adbb16c2b1085aa9058cc2f2f49d5bd1f1a69a5c2bfaed538"
+    },
+    {
+      "book": "Leviticus",
+      "file": "03-leviticus.tsv",
+      "edition": "Unicode/XML Leningrad Codex (UXLC)",
+      "version": "UXLC 2.6",
+      "build": "27.7",
+      "chapters": 27,
+      "verses": 859,
+      "words": 11950,
+      "letters": 44795,
+      "sha256": "9edda79b277980dae908cc06de66f148c441c28381963742e6b81cf5c5f8d1d5",
+      "source_url": "https://www.tanach.us/Books/Leviticus.xml",
+      "source_sha256": "300f2dd9164e581af55e40c2bd854e855bc063b06bfd47c5343ba5e9e8189734"
+    },
+    {
+      "book": "Numbers",
+      "file": "04-numbers.tsv",
+      "edition": "Unicode/XML Leningrad Codex (UXLC)",
+      "version": "UXLC 2.6",
+      "build": "27.7",
+      "chapters": 36,
+      "verses": 1289,
+      "words": 16412,
+      "letters": 63545,
+      "sha256": "14f38a04af53cca5f27c481ff8c4bdd38b1554eb11baa53789976a08e98352f8",
+      "source_url": "https://www.tanach.us/Books/Numbers.xml",
+      "source_sha256": "a73aa7a198c012d05bad4c2627a4db7dac80394d1d926aa90b20e072bfdd03f2"
+    },
+    {
+      "book": "Deuteronomy",
+      "file": "05-deuteronomy.tsv",
+      "edition": "Unicode/XML Leningrad Codex (UXLC)",
+      "version": "UXLC 2.6",
+      "build": "27.7",
+      "chapters": 34,
+      "verses": 959,
+      "words": 14294,
+      "letters": 54910,
+      "sha256": "1df453f1825502be29cada2136e97023e2ab4884839fbc8dfb5b2dd9eafa6f4c",
+      "source_url": "https://www.tanach.us/Books/Deuteronomy.xml",
+      "source_sha256": "7615f0b872e99c47327fec856bc07ff6fcd8a7cfc814121fecda696522f1067f"
+    }
+  ],
+  "totals": {
+    "chapters": 187,
+    "verses": 5853,
+    "words": 79982,
+    "letters": 304850
+  }
+}

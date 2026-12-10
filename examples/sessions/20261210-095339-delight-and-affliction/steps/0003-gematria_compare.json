@@ -1,0 +1,16 @@
+{
+ "a": {
+  "letters": 3,
+  "text": "ענג",
+  "value": 123
+ },
+ "b": {
+  "letters": 3,
+  "text": "נגע",
+  "value": 123
+ },
+ "equal_length": true,
+ "equal_value": true,
+ "method": "hechrachi",
+ "mishkal": true
+}

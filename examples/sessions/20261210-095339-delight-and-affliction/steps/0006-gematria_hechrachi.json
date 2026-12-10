@@ -1,0 +1,14 @@
+{
+ "hebrew": "מספר הכרחי",
+ "method": "hechrachi",
+ "reckoning": 3,
+ "results": [
+  {
+   "text": "טרז",
+   "unit": "step 5",
+   "value": 216,
+   "working": "9 + 200 + 7 = 216"
+  }
+ ],
+ "scope": "passage"
+}

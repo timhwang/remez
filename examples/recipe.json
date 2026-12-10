@@ -1,0 +1,11 @@
+{
+  "title": "Genesis 1:1-5 under Albam, initials, then value",
+  "ref": "Genesis 1:1-5",
+  "steps": [
+    {"tool": "torah_read", "note": "put the starting text on record"},
+    {"tool": "temurah_albam", "note": "exchange the halves of the alphabet"},
+    {"tool": "notarikon_initials", "params": {"per": "verse"}, "note": "first letter of every word"},
+    {"tool": "temurah_reverse", "params": {"scope": "word"}},
+    {"tool": "gematria_hechrachi", "params": {"scope": "verse"}, "note": "ordinary value of each verse's initials"}
+  ]
+}
