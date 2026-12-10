@@ -8,3 +8,4 @@ dist/
 .DS_Store
 sessions/.active
 .claude/settings.local.json
+share/

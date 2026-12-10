@@ -34,6 +34,12 @@ Proofs
     ``decide``  ``split(p, …)``  ``case(n, p)``  ``witness(term, p)``
     A theorem with no ``by`` is proved by ``decide``.
 
+Lemmas
+    A theorem may cite one checked before it, by name:
+    ``earlier_theorem``  ``part(earlier_theorem, 2)``  ``instance(earlier_theorem, term)``
+    ``import "chart.kab"`` brings in another file's theorems, cited as ``chart.name``;
+    ``import "path/file.kab" as short`` chooses the prefix.
+
 Goals
     A goal for the prover (``remez solve``) is a proposition with holes: ``?x`` where a
     value, a setting or a function belongs.  ``hechrachi(?x) = 248``, ``wheel(אב, offset=?k) = תש``,
@@ -46,8 +52,8 @@ from dataclasses import dataclass
 
 from . import hebrew
 from .kernel.checker import PREDICATES
-from .kernel.terms import (All, Arith, Call, Case, Compare, Decide, Either, ListOf, Literal, Name, Not, Pointed,
-                           Predicate, Quantified, Reference, Split, Text, Theorem, Witness)
+from .kernel.terms import (All, Arith, Call, Case, Cite, Compare, Decide, Either, Instance, ListOf, Literal, Name,
+                           Not, Part, Pointed, Predicate, Quantified, Reference, Split, Text, Theorem, Witness)
 
 
 class ParseError(Exception):
@@ -64,16 +70,36 @@ _TOKEN = re.compile(r"""
   | (?P<number>\d+)
   | (?P<hole>\?[A-Za-z_][A-Za-z0-9_]*)
   | (?P<word>[A-Za-z_][A-Za-z0-9_]*)
-  | (?P<mark>:=|\.\.|!=|<=|>=|[()\[\],:=<>+\-*])
+  | (?P<mark>:=|\.\.|!=|<=|>=|[()\[\],:=<>+\-*.])
   | (?P<sign>[∧∨¬∃∀≠≤≥])
 """, re.VERBOSE)
 
 _SIGNS = {"∧": ("word", "and"), "∨": ("word", "or"), "¬": ("word", "not"), "∃": ("word", "exists"),
           "∀": ("word", "forall"), "≠": ("mark", "!="), "≤": ("mark", "<="), "≥": ("mark", ">=")}
 _RESERVED = {"theorem", "def", "by", "and", "or", "not", "exists", "forall", "in",
-             "decide", "split", "case", "witness", "torah", "pointed", "pointed_torah"}
+             "decide", "split", "case", "witness", "part", "instance", "import", "as",
+             "torah", "pointed", "pointed_torah"}
 _VOWEL_MARKS = re.compile("[\u05b0-\u05bb\u05c7]")
 _COMPARISONS = ("=", "!=", "<", "<=", ">", ">=")
+#: Words that cannot name a theorem or an import.  (``torah`` can: an import may well be called that.)
+_STRUCTURE = {"theorem", "def", "by", "and", "or", "not", "exists", "forall", "in", "import", "as",
+              "decide", "split", "case", "witness", "part", "instance"}
+
+
+@dataclass(frozen=True)
+class Import:
+    path: str  # as written, e.g. "chart.kab"
+    name: str  # the prefix its theorems are cited by: chart.delight_affliction
+    line: int
+
+
+@dataclass
+class Module:
+    """Everything a theorem file says: what it imports, its definitions, and its theorems."""
+
+    imports: list
+    definitions: dict
+    theorems: list
 
 
 @dataclass(frozen=True)
@@ -158,11 +184,25 @@ class Parser:
         return self.tokens[self.at - 1].text
 
     # -- files ------------------------------------------------------------
-    def file(self) -> tuple[dict, list[Theorem]]:
+    def module(self) -> Module:
+        imports: list[Import] = []
         definitions: dict = {}
         theorems: list[Theorem] = []
         while self.token.kind != "end":
-            if self.take("def"):
+            if self.peek("import"):
+                line = self.expect("import").line
+                if self.token.kind != "string":
+                    raise self.error('expected a file in quotes, as in import "chart.kab"')
+                path = self.token.text[1:-1]
+                self.at += 1
+                stem = re.sub(r"\.kab$", "", path.replace("\\", "/").rsplit("/", 1)[-1])
+                name = self.label("a name for the import") if self.take("as") else stem
+                if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name) or name in _STRUCTURE:
+                    raise ParseError(f'"{path}" needs a name to be cited by: import "{path}" as some_name', line)
+                if name in [i.name for i in imports]:
+                    raise ParseError(f"two imports are both called {name}; rename one with 'as'", line)
+                imports.append(Import(path, name, line))
+            elif self.take("def"):
                 name = self.name("a name for the definition")
                 if name in definitions:
                     raise self.error(f"{name} is defined twice")
@@ -176,7 +216,21 @@ class Parser:
         for name in names:
             if names.count(name) > 1:
                 raise ParseError(f"two theorems are named {name}", next(t.line for t in theorems if t.name == name))
-        return definitions, theorems
+        return Module(imports, definitions, theorems)
+
+    def label(self, what: str) -> str:
+        """A name for a theorem or an import: any word that is not part of the notation's structure."""
+        if self.token.kind != "word" or self.token.text in _STRUCTURE:
+            raise self.error(f"expected {what}")
+        self.at += 1
+        return self.tokens[self.at - 1].text
+
+    def reference(self) -> str:
+        """The name of a theorem to cite: its own name, or import.name for one from an imported file."""
+        name = self.label("the name of a theorem")
+        while self.take("."):
+            name += "." + self.label("the name of a theorem")
+        return name
 
     def theorem(self) -> Theorem:
         line = self.expect("theorem").line
@@ -351,7 +405,26 @@ class Parser:
             inner = self.proof() if self.take(",") else Decide()
             self.expect(")")
             return Witness(value, inner)
-        raise self.error("expected a proof: decide, split(…), case(n, …) or witness(…)")
+        if self.take("part"):
+            self.expect("(")
+            name = self.reference()
+            self.expect(",")
+            if self.token.kind != "number":
+                raise self.error("expected the number of the part")
+            index = int(self.token.text)
+            self.at += 1
+            self.expect(")")
+            return Part(name, index)
+        if self.take("instance"):
+            self.expect("(")
+            name = self.reference()
+            self.expect(",")
+            value = self.term()
+            self.expect(")")
+            return Instance(name, value)
+        if self.token.kind == "word" and self.token.text not in _STRUCTURE:
+            return Cite(self.reference())
+        raise self.error("expected a proof: decide, split(…), case(n, …), witness(…), or the name of an earlier theorem")
 
     def finish(self, node):
         if self.token.kind != "end":
@@ -359,9 +432,15 @@ class Parser:
         return node
 
 
+def parse_module(source: str) -> Module:
+    """Everything in a theorem file: its imports, definitions and theorems."""
+    return Parser(source).module()
+
+
 def parse_file(source: str) -> tuple[dict, list[Theorem]]:
-    """The definitions and theorems of a file."""
-    return Parser(source).file()
+    """The definitions and theorems of a file, leaving its imports aside."""
+    module = parse_module(source)
+    return module.definitions, module.theorems
 
 
 def parse_term(source: str):

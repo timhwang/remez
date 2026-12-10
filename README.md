@@ -30,9 +30,10 @@ This repository lets you do four things with them:
 
 One line runs through all of it. The tools and the prover are for finding
 things, and nothing they report is taken as established. A result counts as
-proved only when it has been stated as a claim and the kernel has checked it. The code
-computes letter operations; what an operation means is the Ramak's exposition,
-and stays outside the code.
+proved only when it has been stated as a claim and the kernel has checked it.
+Proved theorems can then be cited in later proofs, so results accumulate into a
+library. The code computes letter operations; what an operation means is the
+Ramak's exposition, and stays outside the code.
 
 ## Try it
 
@@ -63,7 +64,7 @@ remez prove 'hechrachi(ענג) = hechrachi(נגע)'                 # proved: 12
 remez prove 'permutation(ענג, נגע)' --by 'witness([2, 3, 1])'  # proved, by the ordering given
 remez prove 'hechrachi(חסד) = 73'                             # refused: the left side is 72
 remez prove 'vowels(word(pointed_torah("Genesis 1:1"), 1)) = [sheva, tsere, none, hiriq, none, none]'
-remez check theorems/                                         # the Ramak's chart and more, as 58 checked theorems
+remez check theorems/                                         # the Ramak's chart and more, as 63 checked theorems
 ```
 
 Search:
@@ -123,6 +124,9 @@ have the same value. The proof takes the two parts in turn. For the first it
 hands over a *witness*, the ordering 2, 3, 1. For the second it says `decide`:
 just calculate.
 
+A proved theorem can also be cited by name in a later proof, so results build on
+one another and a folder of theorem files becomes a library.
+
 **5. The kernel checks it.** It applies the ordering to ענג, gets נגע, and
 compares; then it computes 123 and 123, and compares. The kernel is a small,
 separate piece of code with its own definition of every operation. It never
@@ -150,6 +154,8 @@ who do not know the notation:
 
 ```
 $ remez prove 'hechrachi(atbash(ענג)) = hechrachi(גבורה)' --readable
+PROVED
+
 The claim is that the ordinary value of ענג under Atbash equals the ordinary value of גבורה.
 
 The left side:
@@ -160,6 +166,9 @@ The right side:
   1. Start with גבורה.
   2. Add up the ordinary values of the letters: 3 + 2 + 6 + 200 + 5 = 216.
 Both sides come to 216, so the claim holds.
+
+This result depends on:
+  - the atbash table: את בש גר דק הצ ופ זע חס טנ ימ כל
 ```
 
 Spell the letters another way and the claim is false. The report says exactly
@@ -169,7 +178,7 @@ them to the default.
 ```mermaid
 flowchart LR
     C["claim"] --> K{{"kernel"}}
-    E["proof: decide, split, case, witness"] --> K
+    E["proof: decide, split, case, witness, or an earlier theorem"] --> K
     K -- "accepted" --> R["proved, and what it rests on"]
     K -- "refused" --> X["not proved, and why"]
     S["tools, people, search programs"] -. "suggest" .-> C
@@ -184,6 +193,8 @@ the blanks and returns a complete theorem with its proof.
 
 ```
 $ remez solve 'hechrachi(?x) = 248 and occurs(?x, torah("Torah"))'
+20 found (showing 10). words were drawn from the 12,829 distinct words of Torah.
+
 1. ?x = אברהם
    hechrachi(אברהם) = 248 and occurs(אברהם, torah("Torah"))
    by split(decide, witness(5177, decide))
@@ -203,6 +214,7 @@ stand in the same relation:
 ```
 $ remez link ענג גבורה --max-shared 50
 1. cost 5   hechrachi(atbash(ענג)) = hechrachi(גבורה)
+   by decide
    atbash; then the same value under hechrachi
    shared by 34 of 12,829 words
 ```
@@ -260,6 +272,7 @@ remez prove 'permutation(ענג, נגע)' --by 'witness([2, 3, 1])'
 | Search for proofs: holes, links, costs and base rates | [docs/prover.md](docs/prover.md) |
 | Make claims about vowels, and see how signs map to names | [docs/vowels.md](docs/vowels.md) |
 | Read the Ramak's chart as checked theorems | [theorems/chart.kab](theorems/chart.kab) |
+| See theorems that cite other theorems | [theorems/lemmas.kab](theorems/lemmas.kab) |
 | See claims that range over the whole Torah | [theorems/torah.kab](theorems/torah.kab) |
 | See which tool performs which of the Ramak's moves | [docs/tools.md](docs/tools.md) |
 | Know what was decided where the source is silent | [docs/choices.md](docs/choices.md) |
@@ -285,7 +298,7 @@ The kernel, which decides what is proved. It uses only the foundation:
 |---|---|
 | [kernel/terms.py](src/remez/kernel/terms.py) | The language of claims and proofs, as data |
 | [kernel/definitions.py](src/remez/kernel/definitions.py) | What each operation *is*. The mathematical content |
-| [kernel/checker.py](src/remez/kernel/checker.py) | Evaluating claims, the four proof rules, recording what a result rests on |
+| [kernel/checker.py](src/remez/kernel/checker.py) | Evaluating claims, the proof rules, citing lemmas, recording what a result rests on |
 
 Everything else, none of which the kernel depends on:
 
@@ -309,7 +322,8 @@ and `kernel/checker.py` for the formal side; or `hebrew.py`, `text.py`,
 Outside the package: [theorems/](theorems/) holds the checked theorem files,
 [scripts/build_corpus.py](scripts/build_corpus.py) rebuilds the Torah files
 from the source edition, and [tests/](tests/) covers the chart's examples, the
-text, the sessions, the kernel and the prover.
+text, the sessions, the kernel, lemmas, the prover and the plain-English
+narration.
 
 ## Exploring with the tools
 
@@ -355,7 +369,8 @@ remez definitions                           # every function a claim may mention
 The functions have the tools' names without the family prefix: `atbash`,
 `hechrachi`, `shemi`, `initials`, `skip`. A claim compares terms (`=`, `<`),
 joins claims (`and`, `or`, `not`), and ranges over lists (`exists x in …`,
-`forall x in …`). There are four proof rules:
+`forall x in …`). There are four rules for proving a claim from scratch, and
+three more for citing a theorem already proved:
 
 | Proof | Fits a claim of the form | The kernel |
 |---|---|---|
@@ -363,6 +378,9 @@ joins claims (`and`, `or`, `not`), and ranges over lists (`exists x in …`,
 | `split(p, …)` | `P and Q and …` | checks each part against its own proof |
 | `case(n, p)` | `P or Q or …` | checks the alternative named |
 | `witness(t, p)` | `exists x in LIST, P` | checks that t is in the list and that P holds of it |
+| `name` | the statement of an earlier theorem, word for word | accepts it as already proved |
+| `part(name, i)` | one part of an earlier theorem's "and" | accepts that part as already proved |
+| `instance(name, t)` | an earlier "for every x in LIST" theorem, said of one member | checks that t is in the list, then accepts it |
 
 A claim can range over the whole text:
 
@@ -375,6 +393,27 @@ theorem delight_is_not_written : not occurs(ענג, torah("Torah"))
 theorem longest_word : forall w in words(torah("Torah")), length(w) <= 10
 ```
 
+The first is proved by pointing at the word. The second has no witness, since
+nothing can point at an absence, so the kernel looks at all 79,982 words.
+
+**Theorems can build on theorems.** One that has been proved can be cited by
+name in a later proof, in the same file or in a file that imports it. The claim
+must match word for word, nothing is worked out again, and whatever the earlier
+theorem rests on is inherited:
+
+```
+import "torah.kab" as torah
+
+theorem delight_is_written_only_rearranged :
+    permutation(ענג, נגע) and not occurs(ענג, torah("Torah"))
+by split(witness([2, 3, 1]), torah.delight_is_not_written)
+```
+
+A folder of theorem files that import one another is a library: `remez check`
+verifies all of it, and anyone who downloads it can import from it, with their
+own kernel re-proving whatever they use. See
+[docs/proofs.md](docs/proofs.md#lemmas-building-on-earlier-theorems).
+
 Claims can be about vowels too. A vowel is a named written sign, read through
 one documented mapping ([docs/vowels.md](docs/vowels.md)):
 
@@ -386,9 +425,7 @@ by witness([hiriq, qamats])
 theorem the_vowels_sit_on_the_same_letters : consonants(pointed_torah("Torah")) = torah("Torah")
 ```
 
-Of the three Torah claims above, the first is proved by pointing at the word. The second has no witness, since
-nothing can point at an absence, so the kernel looks at all 79,982 words. The
-full notation, the trust boundary and the certificate format are in
+The full notation, the trust boundary and the certificate format are in
 [docs/proofs.md](docs/proofs.md).
 
 ## Searching for proofs
@@ -437,15 +474,16 @@ worth asserting, state it as a theorem. Details are in
 ```python
 import remez
 
-remez.run("temurah_atbash", text="יהוה").passage.text      # 'מצפץ'
+remez.run("temurah_atbash", text="יהוה").passage.text    # 'מצפץ'
 remez.pipeline(["temurah_atbash", ("gematria_hechrachi", {"scope": "word"})], ref="Exodus 3:14")
 
 certificate = remez.prove("permutation(ענג, נגע)", by="witness([2, 3, 1])")
-certificate.proved, certificate.assumptions                   # (True, [])
-remez.check_file("theorems/chart.kab")                     # a list of certificates
+certificate.proved, certificate.assumptions              # (True, [])
+print(remez.readable(certificate))                       # the same result in plain English
+remez.check_file("theorems/lemmas.kab")                  # a list of certificates; imports are followed
 
-remez.solve("atbash(?x) = מצפץ").found[0].filled           # {'?x': 'יהוה'}
-remez.link("ענג", "נגע").found[0].statement                # 'permutation(ענג, נגע)'
+remez.solve("atbash(?x) = מצפץ").found[0].filled         # {'?x': 'יהוה'}
+remez.link("ענג", "נגע").found[0].statement              # 'permutation(ענג, נגע)'
 ```
 
 For a language-model agent, every tool has a typed definition, generated from
@@ -518,6 +556,10 @@ directly from letters and positions, and call `ctx.rests_on(...)` for any
 choice it embodies. Keep it independent of the tool, and add a test that the
 two agree. This is the one place where a mistake can make a false claim pass,
 so it deserves the most care.
+
+**Add theorems.** Put a `.kab` file in [theorems/](theorems/), importing any
+file whose theorems it cites, and run `remez check theorems/`. Every file there
+is checked by the test suite, so a theorem that stops being provable is caught.
 
 **Add a move to the prover.** Add it to the lists in
 [prover/moves.py](src/remez/prover/moves.py) with a family and a cost. A

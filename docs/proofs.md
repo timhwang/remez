@@ -132,7 +132,9 @@ have the names of the tools without the family prefix: the tool
 
 ## Proofs
 
-There are four rules. Each fits one shape of claim.
+There are four rules for proving a claim from scratch. Each fits one shape of
+claim. (Three more cite a theorem already proved; see
+[Lemmas](#lemmas-building-on-earlier-theorems) below.)
 
 | Proof | Fits | The checker |
 |---|---|---|
@@ -163,6 +165,103 @@ ordering is instant. And it states *how* the claim is true. A proof that says
 Some claims have no witness. `not occurs(ענג, torah("Torah"))` says a word is
 absent, and the only way to show that is to look at every word, which `decide`
 does.
+
+## Lemmas: building on earlier theorems
+
+A theorem may cite one that was checked before it. The earlier theorem is then
+a *lemma*: it is used, not worked out again.
+
+```
+theorem absent : not occurs(ענג, torah("Torah"))           -- looks at all 79,982 words
+
+theorem only_rearranged :
+    permutation(ענג, נגע) and not occurs(ענג, torah("Torah"))
+by split(witness([2, 3, 1]), absent)                        -- cites it: no second look
+```
+
+| Proof | When it applies |
+|---|---|
+| `name` | The claim is, word for word, the statement of the earlier theorem `name` |
+| `part(name, i)` | `name` states `P₁ and … and Pₙ`, and the claim is Pᵢ |
+| `instance(name, t)` | `name` states `forall x in LIST, P`; t is in the list; the claim is P with t written for x |
+
+A citation can stand anywhere a proof can: on its own, inside `split`, after a
+`witness`.
+
+### What keeps a citation sound
+
+- **Only a theorem the kernel proved in this run can be cited.** One that
+  failed cannot, and nothing is taken on trust from an earlier run or from a
+  file on disk.
+- **Only an earlier theorem.** A theorem cannot cite itself or one that comes
+  after it, so nothing can be used to prove itself.
+- **The match is by exact spelling.** The claim must be the lemma's statement
+  in the kernel's canonical spelling. Every `def` is written out first, on both
+  sides, so a name that means different things in two files cannot cause a false
+  match. There is never a judgement to make about whether two claims "mean the
+  same".
+- **What a lemma rests on is inherited.** A theorem that cites a lemma rests on
+  everything the lemma rests on, and its certificate lists the lemmas it cited.
+
+Because matching is by spelling, state a lemma in the form you will want to
+cite. `hechrachi(חסד) = 72` and `72 = hechrachi(חסד)` are different statements.
+
+### Importing other files
+
+`import` brings in another file's theorems. They are cited with the file's name
+as a prefix:
+
+```
+import "chart.kab"
+import "old/names.kab" as names
+
+theorem delight_rearranges : permutation(ענג, נגע)
+by part(chart.delight_affliction, 1)
+```
+
+- An imported file is checked in full, along with whatever it imports. Each
+  file is checked once per run however many others import it.
+- Only what a file imports directly can be cited. If B imports A, importing B
+  does not bring in A's theorems.
+- Imports cannot go round in a circle.
+- An import is looked for beside the file that asks for it, then in each
+  library folder: those given with `--library DIR`, then those named in
+  `$REMEZ_LIBRARY`. The `.kab` ending may be left off.
+
+On the command line, `remez prove` takes `--import FILE` so that a one-off
+proof can cite a file's theorems:
+
+```bash
+remez prove 'permutation(ענג, נגע)' --by 'part(chart.delight_affliction, 1)' --import theorems/chart.kab
+```
+
+[theorems/lemmas.kab](../theorems/lemmas.kab) shows each rule in use.
+
+### Libraries
+
+A folder of theorem files that import one another is a library. Checking the
+folder checks all of it, and `--out` writes one record of everything proved:
+
+```bash
+remez check theorems/ --out certificates.json
+```
+
+To use someone else's library, download the folder and either put your files
+beside it or point `$REMEZ_LIBRARY` at it. Your own check re-proves everything
+you import, so a downloaded library is trusted exactly as far as this kernel
+verifies it on your machine, with your copy of the text.
+
+### What lemmas do and do not add
+
+Every claim in this language can be decided by computing it, so a lemma never
+proves anything that could not be proved without it. What lemmas add is
+economy (an expensive fact is established once), structure (a proof can say "by
+this earlier result"), and a way for results to accumulate and be shared.
+
+A lemma here is always about particular things, or about every member of a
+finite list. A statement about *all possible words*, such as "Atbash applied
+twice returns any word", cannot be stated, because there is no finite list to
+check it over.
 
 ## What a result rests on
 
@@ -215,11 +314,11 @@ small and separate so that it can be read.
 |---|---|
 | [kernel/terms.py](../src/remez/kernel/terms.py) | The language of claims and proofs, as data |
 | [kernel/definitions.py](../src/remez/kernel/definitions.py) | What each operation *is*, from letters, values and positions |
-| [kernel/checker.py](../src/remez/kernel/checker.py) | Evaluating claims, the four proof rules, recording dependencies |
+| [kernel/checker.py](../src/remez/kernel/checker.py) | Evaluating claims, the proof rules, citing lemmas, recording dependencies |
 | [hebrew.py](../src/remez/hebrew.py), [corpus.py](../src/remez/corpus.py), [text.py](../src/remez/text.py) | The alphabet and letter values; loading the Torah and reading references |
 | [data/](../src/remez/data/) | The Torah, the alphabet tables, the spellings, the vowel signs |
 
-That is about 1,900 lines including comments. Everything else is **not**
+That is about 2,050 lines including comments. Everything else is **not**
 trusted: the 52 tools, the prover, the sessions, the command line, the agent
 interface, and the parser. If a tool has a bug, the worst that happens is that it suggests a
 claim the kernel then refuses.
@@ -264,8 +363,8 @@ nine letters. Give a witness, narrow the claim, or raise `--budget`.
 `remez check --out FILE` and `remez prove --json` write the outcome as
 JSON. A certificate holds the theorem's name, the statement in canonical
 spelling with its SHA-256, the proof, whether it was proved, the reason if not,
-everything it rests on, the step-by-step explanation, the work done, and the
-kernel version.
+everything it rests on, the lemmas it cited, the step-by-step explanation, the
+work done, and the kernel version.
 
 ## From Python, and for programs that write proofs
 
@@ -311,7 +410,8 @@ checks whatever it produces.
 - **Interpretive premises.** "The leading letter names the sefirah" is not a
   computation. The kernel has no way yet to declare such a premise and track
   which theorems use it.
-- **Reuse.** One theorem cannot cite another.
+- **Lemmas about all possible words.** A theorem can be cited, but only for
+  particular things or the members of a finite list.
 - **Custom number-word spellings.** Letter names can be overridden with
   `names=`, number words cannot.
 - **Static types.** A claim that compares a text with a number is caught when

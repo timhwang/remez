@@ -20,8 +20,9 @@ from typing import Any
 from .corpus import torah
 from .kernel.checker import Certificate, Context, evaluate, holds, unfold
 from .kernel.definitions import DEFINITIONS, SYMBOLS, KernelError, _data
-from .kernel.terms import (All, Arith, Call, Case, Compare, Decide, Either, Lazy, ListOf, Literal, Name, Not, Pointed,
-                           Predicate, Quantified, Reference, Split, Symbol, Text, Vocalized, Witness, show, show_value)
+from .kernel.terms import (All, Arith, Call, Case, Cite, Compare, Decide, Either, Instance, Lazy, ListOf, Literal,
+                           Name, Not, Part, Pointed, Predicate, Quantified, Reference, Split, Symbol, Text, Vocalized,
+                           Witness, show, show_value)
 
 # -- small helpers ------------------------------------------------------------
 
@@ -332,6 +333,15 @@ class Narrator:
 
     # ---- proofs: why the claim holds
     def prove(self, claim: Any, proof: Any, env: dict) -> list[str]:
+        if isinstance(proof, Cite):
+            return [f"This was established earlier, as the theorem “{proof.name}”. It is used here without being "
+                    "worked out again."]
+        if isinstance(proof, Part):
+            return [f"This is part {proof.index} of the theorem “{proof.name}”, established earlier. It is used here "
+                    "without being worked out again."]
+        if isinstance(proof, Instance):
+            return [f"The theorem “{proof.name}”, established earlier, shows this for every case in a list. "
+                    f"{_quote(self.value(proof.value, env))} is one of those cases, so it holds here."]
         if isinstance(claim, Predicate):
             return self._predicate(claim, proof, env)
         if isinstance(claim, All):
@@ -534,4 +544,6 @@ def readable(certificate: Certificate) -> str:
     except (KernelError, StopIteration, KeyError, RecursionError):
         lines = [f"The claim is: {certificate.statement}", "",
                  "(This one could not be put into plain words; see the formal explanation with --explain.)"]
-    return "\n".join([f"PROVED{name}", ""] + lines + [""] + depends_on(certificate.assumptions))
+    uses = ([f"This result builds on these earlier theorems: {', '.join(certificate.uses)}.", ""]
+            if certificate.uses else [])
+    return "\n".join([f"PROVED{name}", ""] + lines + [""] + uses + depends_on(certificate.assumptions))

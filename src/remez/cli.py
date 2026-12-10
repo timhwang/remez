@@ -31,6 +31,7 @@ examples:
   remez prove 'permutation(ענג, נגע)' --by 'witness([2, 3, 1])'
   remez prove 'hechrachi(atbash(ענג)) = hechrachi(גבורה)' --readable    …explained in plain English
   remez check theorems/                         check every theorem file in a folder
+  remez prove 'A and B' --by 'split(chart.a, chart.b)' --import theorems/chart.kab    cite proved theorems
   remez eval 'hechrachi(atbash(נגע))'           the value of a term, and what it rests on
   remez definitions                             everything a claim may mention
 
@@ -139,6 +140,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--json", action="store_true", help="print the certificates as JSON")
     p.add_argument("--out", metavar="FILE", help="also write the certificates to a JSON file")
     p.add_argument("--budget", type=int, default=kernel.BUDGET, help="most work allowed per theorem")
+    p.add_argument("--library", action="append", default=[], metavar="DIR",
+                   help="a folder to look in for imported theorem files (may be repeated; also $REMEZ_LIBRARY)")
     p.set_defaults(handler=cmd_check)
 
     p = commands.add_parser("prove", help="state one claim and check it",
@@ -146,6 +149,8 @@ def build_parser() -> argparse.ArgumentParser:
                                         "Exits with status 1 if it is not proved.")
     p.add_argument("claim", help="e.g. 'hechrachi(ענג) = hechrachi(נגע)'")
     p.add_argument("--by", metavar="PROOF", help="the proof, e.g. 'witness([2, 3, 1])'")
+    p.add_argument("--import", dest="imports", action="append", default=[], metavar="FILE",
+                   help="a theorem file whose theorems the proof may cite, as file_name.theorem_name (may be repeated)")
     p.add_argument("--readable", action="store_true", help="explain each result in plain English, step by step")
     p.add_argument("--json", action="store_true", help="print the certificate as JSON")
     p.add_argument("--budget", type=int, default=kernel.BUDGET)
@@ -402,7 +407,8 @@ def cmd_check(args: argparse.Namespace) -> int:
     files = proving.theorem_files(args.paths)
     if not files:
         raise ToolError(f"no {proving.EXTENSION} files in {', '.join(args.paths)}")
-    reports = [proving.file_report(path, args.budget) for path in files]
+    loader = proving.Loader(args.budget, args.library)  # one run: each file is checked once
+    reports = [proving.file_report(path, args.budget, loader) for path in files]
     as_json = [{**r, "certificates": [c.to_json() for c in r["certificates"]]} for r in reports]
     if args.out:
         with open(args.out, "w", encoding="utf-8") as handle:
@@ -431,7 +437,7 @@ def cmd_check(args: argparse.Namespace) -> int:
 
 
 def cmd_prove(args: argparse.Namespace) -> int:
-    certificate = proving.prove(args.claim, args.by, budget=args.budget)
+    certificate = proving.prove(args.claim, args.by, budget=args.budget, imports=args.imports)
     if args.json:
         print(json.dumps(certificate.to_json(), ensure_ascii=False, indent=1))
     else:

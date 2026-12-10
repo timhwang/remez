@@ -1,0 +1,37 @@
+-- Theorems that build on theorems.
+--
+-- A theorem may cite one that was checked before it, in this file or in a file
+-- it imports. The claim cited must match word for word; nothing is worked out
+-- again; and whatever the earlier theorem rests on, this one rests on too.
+--
+--     remez check theorems/lemmas.kab --explain
+
+import "chart.kab"
+import "torah.kab" as torah
+
+-- One part of an earlier theorem, taken out to be used on its own.
+theorem delight_rearranges : permutation(ענג, נגע)
+by part(chart.delight_affliction, 1)
+
+-- Three things shown separately, brought together. The last of them looked at
+-- every word of the Torah when it was proved; here it is simply cited.
+theorem delight_is_written_only_rearranged :
+    permutation(ענג, נגע)
+    and occurs(נגע, torah("Leviticus 13:9"))
+    and not occurs(ענג, torah("Torah"))
+by split(delight_rearranges, torah.affliction_is_written, torah.delight_is_not_written)
+
+-- A theorem about every verse of a passage, applied to one of them.
+def sea := torah("Exodus 14:19-21")
+
+theorem the_middle_verse_has_72_letters : length(verse(sea, 2)) = 72
+by instance(chart.three_verses_of_seventy_two, verse(sea, 2))
+
+-- A cited fact joined to a fresh computation: affliction, reflected by Atbash,
+-- has the value of strength.
+theorem strength_is_216 : hechrachi(גבורה) = 216
+by part(chart.reckoning_3_ordinary, 2)
+
+theorem affliction_reflected_is_strength :
+    hechrachi(atbash(נגע)) = 216 and hechrachi(גבורה) = 216
+by split(decide, strength_is_216)

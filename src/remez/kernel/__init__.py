@@ -10,13 +10,14 @@ imports the tools, the sessions or the command line, and a test enforces that.
 Everything else in the library may be wrong without any false claim being
 accepted, because nothing is believed until this package has checked it.
 """
-from .checker import (BUDGET, PREDICATES, VERSION, Assumption, Certificate, Context, Refuted, Step, check_theorem,
-                      value_of)
+from .checker import (BUDGET, PREDICATES, VERSION, Assumption, Certificate, Context, Proved, Refuted, Step,
+                      check_theorem, value_of)
 from .definitions import CONSTANTS, DEFINITIONS, KernelError
-from .terms import (All, Arith, Call, Case, Compare, Decide, Either, ListOf, Literal, Name, Not, Pointed, Predicate,
-                    Quantified, Reference, Split, Symbol, Text, Theorem, Vocalized, Witness, show, show_value)
+from .terms import (All, Arith, Call, Case, Cite, Compare, Decide, Either, Instance, ListOf, Literal, Name, Not, Part,
+                    Pointed, Predicate, Quantified, Reference, Split, Symbol, Text, Theorem, Vocalized, Witness, show,
+                    show_value)
 
-__all__ = ["All", "Arith", "Assumption", "BUDGET", "CONSTANTS", "Call", "Case", "Certificate", "Compare", "Context",
-           "DEFINITIONS", "Decide", "Either", "KernelError", "ListOf", "Literal", "Name", "Not", "PREDICATES",
+__all__ = ["All", "Arith", "Assumption", "BUDGET", "CONSTANTS", "Call", "Case", "Certificate", "Cite", "Compare", "Context",
+           "DEFINITIONS", "Decide", "Instance", "Either", "KernelError", "ListOf", "Literal", "Name", "Not", "PREDICATES", "Part", "Proved",
            "Pointed", "Predicate", "Quantified", "Reference", "Refuted", "Split", "Step", "Symbol", "Text", "Theorem", "VERSION",
            "Vocalized", "Witness", "check_theorem", "show", "show_value", "value_of"]

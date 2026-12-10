@@ -72,7 +72,12 @@ KERNEL_TOOLS = [
                     "and everything the result rests on. Call kernel_vocabulary for the functions available.",
      "input_schema": {"type": "object", "required": ["claim"], "properties": {
          "claim": {"type": "string", "description": "The proposition to check."},
-         "proof": {"type": "string", "description": "The proof; omit to decide by evaluation."},
+         "proof": {"type": "string", "description": "The proof; omit to decide by evaluation. It may cite a "
+                                                     "theorem from an imported file by name: file_name.theorem_name, "
+                                                     "part(file_name.theorem_name, 2), or "
+                                                     "instance(file_name.theorem_name, term)."},
+         "imports": {"type": "array", "items": {"type": "string"},
+                     "description": "Paths of theorem files (.kab) whose proved theorems the proof may cite."},
          "readable": {"type": "boolean", "description": "Also return the result explained in plain English, for "
                                                         "showing to someone who does not read the notation."}}}},
     {"name": "kernel_evaluate",
@@ -166,7 +171,7 @@ def handle(name: str, arguments: dict | None = None, session: Session | None = N
 def _kernel_call(name: str, arguments: dict) -> dict:
     """Formal claims go straight to the kernel.  They are not logged to a session: a session is a notebook."""
     if name == "kernel_prove":
-        certificate = proving.prove(arguments["claim"], arguments.get("proof"))
+        certificate = proving.prove(arguments["claim"], arguments.get("proof"), imports=arguments.get("imports"))
         return {**certificate.to_json(), **({"readable": readable(certificate)} if arguments.get("readable") else {})}
     if name == "kernel_evaluate":
         value, assumptions = proving.evaluate(arguments["term"])

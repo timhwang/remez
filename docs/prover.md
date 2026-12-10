@@ -215,6 +215,10 @@ the prover to find the witnesses, and the kernel to judge.
 - **Moves on the target.** A link applies moves to the first text only. To
   search from the other end, swap the two.
 - **Chains longer than three moves**, and chains through vocalized text.
+- **Lemmas.** The prover builds every proof from scratch and never cites an
+  earlier theorem. To build on what it finds, save the results with `--out` and
+  import that file in your own theorems
+  (see [proofs.md](proofs.md#lemmas-building-on-earlier-theorems)).
 - **Completeness.** If the prover finds nothing, that is not a proof that
   nothing exists. Only a claim such as `not occurs(…)`, decided by the kernel,
   establishes an absence.

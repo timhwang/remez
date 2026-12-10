@@ -7,7 +7,7 @@ Three layers, each built from the one before:
 * a **proposition** is a claim about values, either true or false
       hechrachi(ענג) = hechrachi(נגע)        exists k in 0..21, wheel(אב, offset=k) = תש
 * a **proof** is the evidence offered for a proposition
-      decide        split(…, …)        witness([2, 3, 1], decide)
+      decide        split(…, …)        witness([2, 3, 1], decide)        an_earlier_theorem
 
 Nothing here computes anything.  :func:`show` writes any of them back out in
 one fixed form, so a checker can always say exactly what it understood.
@@ -216,6 +216,23 @@ class Witness:
 
 
 @dataclass(frozen=True)
+class Cite:
+    name: str  # an earlier theorem whose statement is exactly this claim
+
+
+@dataclass(frozen=True)
+class Part:
+    name: str  # an earlier theorem of the form P₁ and … and Pₙ
+    index: int  # which part this claim is, counted from 1
+
+
+@dataclass(frozen=True)
+class Instance:
+    name: str  # an earlier theorem of the form: forall x in LIST, P
+    value: Any  # a term: the member of the list this claim is about
+
+
+@dataclass(frozen=True)
 class Theorem:
     name: str
     statement: Any
@@ -270,6 +287,12 @@ def show(node: Any, level: int = 0) -> str:
         return f"case({node.index}, {show(node.proof)})"
     if isinstance(node, Witness):
         return f"witness({show(node.value)}, {show(node.proof)})"
+    if isinstance(node, Cite):
+        return node.name
+    if isinstance(node, Part):
+        return f"part({node.name}, {node.index})"
+    if isinstance(node, Instance):
+        return f"instance({node.name}, {show(node.value)})"
     raise TypeError(f"not part of the language: {node!r}")
 
 

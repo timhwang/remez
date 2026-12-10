@@ -13,7 +13,9 @@ This module reads text and formats reports.  The judgement itself is made by
 from __future__ import annotations
 
 import hashlib
+import os
 import pathlib
+from dataclasses import dataclass, field
 from typing import Any
 
 from . import kernel, language
@@ -23,20 +25,110 @@ from .language import ParseError
 EXTENSION = ".kab"
 
 
-def prove(claim: str, by: str | None = None, name: str = "claim", budget: int = kernel.BUDGET) -> Certificate:
-    """Check one claim.  With no ``by``, the claim is decided by evaluation."""
+@dataclass
+class Checked:
+    """One theorem file after checking."""
+
+    certificates: list  # one for each of its theorems, in order
+    proved: dict  # its theorems by name, as the kernel recorded them; None for one that failed
+    imports: list = field(default_factory=list)  # what it imported, and how that fared
+    sha256: str = ""
+
+
+class Loader:
+    """Checks theorem files and follows their imports.
+
+    One loader is one run of checking.  A file is checked once however many
+    others import it, and a theorem can be cited only if the kernel proved it
+    during this run: nothing is taken on trust from an earlier run or from disk.
+
+    An import is looked for beside the file that asks for it, then in each
+    library folder: those given here, then those named in ``$REMEZ_LIBRARY``.
+    """
+
+    def __init__(self, budget: int = kernel.BUDGET, library: list | None = None) -> None:
+        self.budget = budget
+        named = [d for d in os.environ.get("REMEZ_LIBRARY", "").split(os.pathsep) if d]
+        self.library = [pathlib.Path(d) for d in list(library or []) + named]
+        self.done: dict[pathlib.Path, Checked] = {}
+        self.loading: list[pathlib.Path] = []
+
+    def file(self, path: str | pathlib.Path) -> Checked:
+        path = pathlib.Path(path).resolve()
+        if path in self.done:
+            return self.done[path]
+        if path in self.loading:
+            chain = " imports ".join(p.name for p in self.loading[self.loading.index(path):] + [path])
+            raise ParseError(f"imports go round in a circle: {chain}", 0)
+        source = path.read_text(encoding="utf-8")
+        self.loading.append(path)
+        try:
+            checked = self.source(source, path.parent)
+        finally:
+            self.loading.pop()
+        self.done[path] = checked
+        return checked
+
+    def source(self, source: str, folder: str | pathlib.Path = ".") -> Checked:
+        module = language.parse_module(source)
+        known, imports = self.scope([(item.path, item.name, item.line) for item in module.imports], folder)
+        certificates = [kernel.check_theorem(theorem, module.definitions, self.budget, known=known)
+                        for theorem in module.theorems]
+        return Checked(certificates, {t.name: known.get(t.name) for t in module.theorems}, imports,
+                       hashlib.sha256(source.encode("utf-8")).hexdigest())
+
+    def scope(self, imports: list, folder: str | pathlib.Path = ".") -> tuple[dict, list]:
+        """The theorems that may be cited after these imports, as ``prefix.name``."""
+        known: dict = {}
+        summary = []
+        for path, name, line in imports:
+            target = self.find(path, pathlib.Path(folder), line)
+            try:
+                imported = self.file(target)
+            except OSError as error:
+                raise ParseError(f'cannot read "{path}": {error.strerror}', line) from None
+            for theorem, proved in imported.proved.items():
+                known[f"{name}.{theorem}"] = proved
+            summary.append({"name": name, "file": str(target), "theorems": len(imported.certificates),
+                            "proved": sum(c.proved for c in imported.certificates)})
+        return known, summary
+
+    def find(self, path: str, folder: pathlib.Path, line: int = 0) -> pathlib.Path:
+        tried = [folder] + self.library
+        for base in tried:
+            for candidate in (base / path, base / f"{path}{EXTENSION}"):
+                if candidate.is_file():
+                    return candidate
+        raise ParseError(f'cannot find "{path}" to import; looked in ' + ", ".join(str(t) for t in tried), line)
+
+
+def prove(claim: str, by: str | None = None, name: str = "claim", budget: int = kernel.BUDGET,
+          imports: list | None = None, library: list | None = None) -> Certificate:
+    """Check one claim.  With no ``by``, the claim is decided by evaluation.
+
+    ``imports`` names theorem files whose theorems the proof may cite, as
+    ``file_name.theorem_name``.
+    """
     proof = language.parse_proof(by) if by else kernel.Decide()
-    return kernel.check_theorem(Theorem(name, language.parse_proposition(claim), proof), budget=budget)
+    known = None
+    if imports:
+        wanted = [(str(path), pathlib.Path(path).name.removesuffix(EXTENSION), 0) for path in imports]
+        known, _ = Loader(budget, library).scope(wanted)
+    return kernel.check_theorem(Theorem(name, language.parse_proposition(claim), proof), budget=budget, known=known)
 
 
-def check_source(source: str, budget: int = kernel.BUDGET) -> list[Certificate]:
-    """Check every theorem in a piece of text.  Raises :class:`ParseError` if it cannot be read."""
-    definitions, theorems = language.parse_file(source)
-    return [kernel.check_theorem(theorem, definitions, budget) for theorem in theorems]
+def check_source(source: str, budget: int = kernel.BUDGET, folder: str | pathlib.Path = ".",
+                 library: list | None = None) -> list[Certificate]:
+    """Check every theorem in a piece of text.  Raises :class:`ParseError` if it cannot be read.
+
+    Imports are looked for in ``folder`` and then in the library folders.
+    """
+    return Loader(budget, library).source(source, folder).certificates
 
 
-def check_file(path: str | pathlib.Path, budget: int = kernel.BUDGET) -> list[Certificate]:
-    return check_source(pathlib.Path(path).read_text(encoding="utf-8"), budget)
+def check_file(path: str | pathlib.Path, budget: int = kernel.BUDGET, library: list | None = None) -> list[Certificate]:
+    """Check a theorem file, and whatever it imports.  Returns the certificates of its own theorems."""
+    return Loader(budget, library).file(path).certificates
 
 
 def evaluate(term: str, budget: int = kernel.BUDGET) -> tuple[Any, list[Assumption]]:
@@ -52,13 +144,17 @@ def theorem_files(paths: list[str]) -> list[pathlib.Path]:
     return files
 
 
-def file_report(path: pathlib.Path, budget: int = kernel.BUDGET) -> dict:
-    """Check one file and return everything about the outcome as plain data."""
-    report: dict = {"file": str(path), "kernel": kernel.VERSION, "error": None, "certificates": []}
+def file_report(path: pathlib.Path, budget: int = kernel.BUDGET, loader: Loader | None = None) -> dict:
+    """Check one file and return everything about the outcome as plain data.
+
+    Pass the same ``loader`` for every file of a run, so that a file imported
+    by several others is checked once.
+    """
+    loader = loader or Loader(budget)
+    report: dict = {"file": str(path), "kernel": kernel.VERSION, "error": None, "certificates": [], "imports": []}
     try:
-        source = path.read_text(encoding="utf-8")
-        report["sha256"] = hashlib.sha256(source.encode("utf-8")).hexdigest()
-        report["certificates"] = check_source(source, budget)
+        checked = loader.file(path)
+        report.update(sha256=checked.sha256, certificates=checked.certificates, imports=checked.imports)
     except OSError as error:
         report["error"] = f"cannot read {path}: {error.strerror}"
     except ParseError as error:
@@ -75,6 +171,8 @@ def describe(certificate: Certificate, explain: bool = False) -> str:
         return "\n".join(lines)
     if explain and certificate.explanation:
         lines += _explain(certificate.explanation, 4)
+    if certificate.uses:
+        lines.append("    cites: " + ", ".join(certificate.uses))
     lines += rests_on(certificate.assumptions, "    ")
     return "\n".join(lines)
 
@@ -136,6 +234,10 @@ def vocabulary() -> dict:
             {"rule": "split(p1, …, pn)", "fits": "P1 and … and Pn", "meaning": "pi proves Pi"},
             {"rule": "case(i, p)", "fits": "P1 or … or Pn", "meaning": "p proves Pi"},
             {"rule": "witness(t, p)", "fits": "exists x in LIST, P", "meaning": "t is in LIST and p proves P for x = t"},
+            {"rule": "name", "fits": "any claim", "meaning": "the claim is word for word an earlier theorem's statement"},
+            {"rule": "part(name, i)", "fits": "any claim", "meaning": "the earlier theorem is P1 and … and Pn; the claim is Pi"},
+            {"rule": "instance(name, t)", "fits": "any claim",
+             "meaning": "the earlier theorem is forall x in LIST, P; t is in LIST; the claim is P with t for x"},
         ],
     }
 

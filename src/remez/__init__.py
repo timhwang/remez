@@ -15,7 +15,7 @@
 """
 import importlib
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 
 # Names are loaded on first use, so that importing the kernel alone (``import
 # remez.kernel``) brings in none of the tools, sessions or command line.
