@@ -4,7 +4,7 @@ The kernel checks a proof you give it. The prover finds one. You state a goal,
 possibly with blanks in it, and the prover searches for a way to make it true,
 then hands the result to the kernel.
 
-Code: [prover/](../src/kabbalah/prover/). Commands: `kabbalah solve`, `kabbalah link`.
+Code: [prover/](../src/remez/prover/). Commands: `remez solve`, `remez link`.
 
 **Nothing the prover says is trusted.** It can be clever, incomplete, or wrong.
 Every result it returns is a complete theorem with a proof, and has already
@@ -19,12 +19,12 @@ Give it a complete claim and it builds the proof, computing each witness
 directly where the kernel's `decide` would try every possibility.
 
 ```
-$ kabbalah solve 'permutation(אבגדהוזחטי, יטחזוהדגבא)'
+$ remez solve 'permutation(אבגדהוזחטי, יטחזוהדגבא)'
 1. permutation(אבגדהוזחטי, יטחזוהדגבא)
    by witness([10, 9, 8, 7, 6, 5, 4, 3, 2, 1], decide)
 ```
 
-Ten letters have 3,628,800 orderings, which is more than `kabbalah prove` will
+Ten letters have 3,628,800 orderings, which is more than `remez prove` will
 try. The prover finds the ordering by matching letters, and the kernel then has
 one ordering to check.
 
@@ -33,7 +33,7 @@ one ordering to check.
 A goal may contain holes, written `?name`, where something is to be found.
 
 ```
-$ kabbalah solve 'hechrachi(?x) = 248 and occurs(?x, torah("Torah"))'
+$ remez solve 'hechrachi(?x) = 248 and occurs(?x, torah("Torah"))'
 20 found (showing 10). words were drawn from the 12,829 distinct words of Torah.
 
 1. ?x = אברהם
@@ -88,10 +88,10 @@ exactly one answer whether or not it is a word of the Torah.
 
 ## 3. Finds links
 
-`kabbalah link A B` asks how one text is connected to another, or to a number.
+`remez link A B` asks how one text is connected to another, or to a number.
 
 ```
-$ kabbalah link ענג גבורה --max-shared 50
+$ remez link ענג גבורה --max-shared 50
 1. cost 5   hechrachi(atbash(ענג)) = hechrachi(גבורה)
    by decide
    atbash; then the same value under hechrachi
@@ -129,7 +129,7 @@ A move that needs a setting chosen for it costs one more.
 | A reckoning with a setting changed (`sofit`, another filling, …) | 4 |
 | Letter names, initials, endings, interiors | 3 |
 
-These are defaults, set in [moves.py](../src/kabbalah/prover/moves.py). They
+These are defaults, set in [moves.py](../src/remez/prover/moves.py). They
 are a judgement about what counts as a strong connection, and you should
 change them if yours differs.
 
@@ -140,7 +140,7 @@ carries its base rate: **how many words of the pool stand in exactly the same
 relation.**
 
 ```
-$ kabbalah link שלום משה
+$ remez link שלום משה
 1. cost 6   katan(albam(שלום), mode=letters) = katan(משה, mode=letters)
    shared by 537 of 12,829 words — common (4% of them), so weak evidence
 ```
@@ -171,12 +171,12 @@ letters.
 ## Keeping what is found
 
 `--out FILE` writes the results as a theorem file, with the cost and base rate
-of each as comments. The file stands on its own: `kabbalah check FILE` verifies
+of each as comments. The file stands on its own: `remez check FILE` verifies
 it with the kernel alone, with no part of the prover involved.
 
 ```bash
-kabbalah link אברהם במדבר --out found.kab
-kabbalah check found.kab
+remez link אברהם במדבר --out found.kab
+remez check found.kab
 ```
 
 `--readable` retells each result in plain English, step by step, for readers
@@ -187,19 +187,19 @@ data.
 ## From Python, and for an agent
 
 ```python
-import kabbalah
+import remez
 
-search = kabbalah.solve('hechrachi(?x) = 248 and occurs(?x, torah("Torah"))')
+search = remez.solve('hechrachi(?x) = 248 and occurs(?x, torah("Torah"))')
 search.total                      # 20
 first = search.found[0]
 first.statement, first.proof      # the completed claim and its proof, as text
 first.filled                      # {'?x': 'אברהם'}
 first.certificate.proved          # True: the kernel's verdict
 
-links = kabbalah.link("ענג", "גבורה", depth=2, max_shared=50)
+links = remez.link("ענג", "גבורה", depth=2, max_shared=50)
 links.found[0].cost, links.found[0].shared_by, links.found[0].pool_size     # (5, 34, 12829)
 
-kabbalah.find_proof(kabbalah.language.parse_proposition("permutation(ענג, נגע)"))   # a proof, or None
+remez.find_proof(remez.language.parse_proposition("permutation(ענג, נגע)"))   # a proof, or None
 ```
 
 An agent gets `prover_solve` and `prover_link` beside the kernel tools. A good
@@ -222,13 +222,13 @@ the prover to find the witnesses, and the kernel to judge.
 ## Adding to it
 
 - **A new move for chain search**: add a `Move` to `text_moves()` or
-  `reckonings()` in [moves.py](../src/kabbalah/prover/moves.py), with its family
+  `reckonings()` in [moves.py](../src/remez/prover/moves.py), with its family
   and cost. If it can be undone, add it to `inverse()` so holes inside it can be
   filled backwards. A test checks that every move said to be undoable really is.
 - **A new directly computed setting**: add a case to `_solve_setting` in
-  [solve.py](../src/kabbalah/prover/solve.py).
+  [solve.py](../src/remez/prover/solve.py).
 - **A new relation between the two ends of a link**: add it where the reached
-  texts are compared in [link.py](../src/kabbalah/prover/link.py), with a cost
+  texts are compared in [link.py](../src/remez/prover/link.py), with a cost
   and a way of counting its base rate.
 
 A mistake in any of these can make the prover slower or make it miss a proof.

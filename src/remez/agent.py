@@ -7,14 +7,14 @@ formal claims, and the session tools for keeping a notebook of the exploration.
 :func:`tool_definitions` returns one definition per tool in the shape the
 Claude Messages API expects (``name``, ``description``, ``input_schema``);
 :func:`handle` executes a tool call and returns a JSON-ready result.  Give
-``handle`` a :class:`~kabbalah.session.Session` and every call is logged.
+``handle`` a :class:`~remez.session.Session` and every call is logged.
 
-    tools = kabbalah.agent.tool_definitions()
-    session = kabbalah.Session.create("Exodus 3:14 under Atbash", actor="agent:claude")
+    tools = remez.agent.tool_definitions()
+    session = remez.Session.create("Exodus 3:14 under Atbash", actor="agent:claude")
     ...
     for block in response.content:
         if block.type == "tool_use":
-            result = kabbalah.agent.handle(block.name, block.input, session=session)
+            result = remez.agent.handle(block.name, block.input, session=session)
 """
 from __future__ import annotations
 

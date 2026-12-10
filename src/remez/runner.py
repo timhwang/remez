@@ -39,7 +39,7 @@ def resolve_input(name: str, ref: str | None = None, text: str | None = None,
 
 def run(name: str, *, ref: str | None = None, text: str | None = None, passage: Passage | None = None,
         **params: Any) -> Result:
-    """Run one tool.  Nothing is logged; use :class:`kabbalah.Session` for a traceable run."""
+    """Run one tool.  Nothing is logged; use :class:`remez.Session` for a traceable run."""
     source, _ = resolve_input(name, ref, text, passage)
     return registry.call(name, source, **params)
 

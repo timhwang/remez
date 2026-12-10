@@ -5,7 +5,7 @@ theorem for someone who has not learned it: what is being claimed, how each
 side is worked out step by step, what the proof points to, and what the
 result depends on.
 
-    kabbalah prove 'hechrachi(atbash(ענג)) = hechrachi(גבורה)' --readable
+    remez prove 'hechrachi(atbash(ענג)) = hechrachi(גבורה)' --readable
 
 It is a convenience for readers and is not part of the kernel.  It only ever
 describes a certificate the kernel has already issued, and it recomputes the

@@ -5,9 +5,9 @@ how many ways a word can be vocalized, what the Torah's own pointing is. This
 page documents the one mapping that makes that possible, between the signs
 written on the page and the names the library uses.
 
-The mapping is data, in [vowels.json](../src/kabbalah/data/vowels.json). The
+The mapping is data, in [vowels.json](../src/remez/data/vowels.json). The
 kernel reads vowels only through it
-([definitions.py](../src/kabbalah/kernel/definitions.py), `read_pointing`), and
+([definitions.py](../src/remez/kernel/definitions.py), `read_pointing`), and
 the exploring tool `tzeruf_vowels` writes them through the same table.
 
 ## What a vowel is here
@@ -103,7 +103,7 @@ chanting at once.
 
 In about 70 places the tradition reads a word differently from how it is
 written. The text here keeps the written form (see
-[SOURCE.md](../src/kabbalah/data/torah/SOURCE.md)), and the source gives that
+[SOURCE.md](../src/remez/data/torah/SOURCE.md)), and the source gives that
 form without vowels, so every letter of such a word is `none`. The vowels of
 the read form are in `qere.tsv`, outside the model.
 
@@ -182,7 +182,7 @@ A theorem that reads vowels from the page reports the reading convention; one
 that uses a set reports the set:
 
 ```
-$ kabbalah prove 'exists p in vowel_patterns(2), vocalize(אב, vowels=p) = pointed("אִבָ")' --by 'witness([hiriq, qamats])'
+$ remez prove 'exists p in vowel_patterns(2), vocalize(אב, vowels=p) = pointed("אִבָ")' --by 'witness([hiriq, qamats])'
     rests on:
       vowel sets    five = hiriq, shuruq, tsere, holam, qamats
       convention    vowels read from the page: by written sign; dagesh, shin and sin dots, meteg and cantillation are ignored; a vav with a dot and no vowel sign is shuruq

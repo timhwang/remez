@@ -13,9 +13,9 @@ shows the two halves of the library working together:
 """
 import pathlib
 
-import kabbalah
+import remez
 
-session = kabbalah.Session.create(
+session = remez.Session.create(
     "Delight and affliction",
     purpose="ענג permutes to נגע (Sefer Yetzirah 2:4); confirm by computation and look for both in the Torah.",
     actor="example",
@@ -38,7 +38,7 @@ print(session.report())
 print(session.verify())
 
 # The exploration found an ordering.  Now the claim itself, with that ordering as its witness.
-certificate = kabbalah.prove("permutation(ענג, נגע) and hechrachi(ענג) = hechrachi(נגע)",
+certificate = remez.prove("permutation(ענג, נגע) and hechrachi(ענג) = hechrachi(נגע)",
                              by=f"split(witness({order}), decide)")
 print()
-print(kabbalah.proving.describe(certificate, explain=True))
+print(remez.proving.describe(certificate, explain=True))

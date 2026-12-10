@@ -7,13 +7,13 @@ each operation under the tool's name without the family prefix (`atbash`,
 `hechrachi`, `initials`); see [proofs.md](proofs.md).
 
 Tools marked **text** return text, so another tool can follow them; the
-rest return data (numbers, lists, tables). `kabbalah describe NAME` shows a
+rest return data (numbers, lists, tables). `remez describe NAME` shows a
 tool's parameters, and each row has a test in
 [tests/test_ramak_examples.py](../tests/test_ramak_examples.py).
 
 ## Tzeruf (צירוף), chapters 1–4: reorder or vocalize
 
-Code: [tzeruf.py](../src/kabbalah/tzeruf.py)
+Code: [tzeruf.py](../src/remez/tzeruf.py)
 
 | Move | Tool |
 |---|---|
@@ -32,7 +32,7 @@ word, which is how a permutation takes part in a sequence.
 
 ## Temurah (תמורה), chapters 5–7: substitute by an alphabet
 
-Code: [temurah.py](../src/kabbalah/temurah.py). Tables: [alphabets.json](../src/kabbalah/data/alphabets.json)
+Code: [temurah.py](../src/remez/temurah.py). Tables: [alphabets.json](../src/remez/data/alphabets.json)
 
 | Move | Tool |
 |---|---|
@@ -58,7 +58,7 @@ every alphabet: each row of a table is a cycle, and a letter becomes the letter
 
 ## Gematria (גימטריא), chapter 8: the nine reckonings
 
-Code: [gematria.py](../src/kabbalah/gematria.py)
+Code: [gematria.py](../src/remez/gematria.py)
 
 | No. | Reckoning | Tool | Example |
 |---|---|---|---|
@@ -84,7 +84,7 @@ for short inputs.
 
 ## Notarikon and skips (נוטריקון ודילוג), chapters 1 and 8
 
-Code: [notarikon.py](../src/kabbalah/notarikon.py)
+Code: [notarikon.py](../src/remez/notarikon.py)
 
 | Move | Tool |
 |---|---|

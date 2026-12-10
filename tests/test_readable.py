@@ -3,16 +3,16 @@ import pathlib
 
 import pytest
 
-import kabbalah
-from kabbalah import agent, cli, kernel, prover
-from kabbalah.narration import PHRASES, readable
+import remez
+from remez import agent, cli, kernel, prover
+from remez.narration import PHRASES, readable
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 FALLBACK = "could not be put into plain words"
 
 
 def told(claim, by=None):
-    return readable(kabbalah.prove(claim, by))
+    return readable(remez.prove(claim, by))
 
 
 SAMPLES = [  # between them these use every function the kernel defines
@@ -44,7 +44,7 @@ def test_every_kernel_function_can_be_put_into_words():
     assert set(kernel.DEFINITIONS) <= set(PHRASES)
     used = set()
     for claim in SAMPLES:
-        certificate = kabbalah.prove(claim)
+        certificate = remez.prove(claim)
         story = readable(certificate)
         assert certificate.proved and story.startswith("PROVED") and FALLBACK not in story, claim
         used |= {name for name in kernel.DEFINITIONS if f"{name}(" in claim}
@@ -54,7 +54,7 @@ def test_every_kernel_function_can_be_put_into_words():
 
 @pytest.mark.parametrize("path", sorted((ROOT / "theorems").glob("*.kab")), ids=lambda p: p.name)
 def test_every_stated_theorem_can_be_told(path):
-    for certificate in kabbalah.check_file(path):
+    for certificate in remez.check_file(path):
         story = readable(certificate)
         assert story.startswith("PROVED") and FALLBACK not in story, certificate.name
         assert "This result depends on" in story
@@ -133,4 +133,4 @@ def test_readable_everywhere(tmp_path, capsys):
     assert "readable" not in agent.handle("kernel_prove", {"claim": "hechrachi(חסד) = 72"})
     linked = agent.handle("prover_link", {"source": "ענג", "target": "נגע", "limit": 1, "readable": True})
     assert "which spells נגע" in linked["found"][0]["readable"]
-    assert kabbalah.readable(prover.link("ענג", "נגע").found[0].certificate).startswith("PROVED")
+    assert remez.readable(prover.link("ענג", "נגע").found[0].certificate).startswith("PROVED")

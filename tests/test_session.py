@@ -3,9 +3,9 @@ import json
 
 import pytest
 
-import kabbalah
-from kabbalah import agent, cli
-from kabbalah.session import Session, SessionError
+import remez
+from remez import agent, cli
+from remez.session import Session, SessionError
 
 
 @pytest.fixture

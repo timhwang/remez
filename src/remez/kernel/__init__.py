@@ -4,8 +4,8 @@
     definitions.py   what each operation is
     checker.py       evaluating claims, checking proofs, recording what they rest on
 
-The kernel depends only on :mod:`kabbalah.hebrew` (the alphabet and letter
-values), :mod:`kabbalah.corpus` (the Torah text) and the data tables.  It never
+The kernel depends only on :mod:`remez.hebrew` (the alphabet and letter
+values), :mod:`remez.corpus` (the Torah text) and the data tables.  It never
 imports the tools, the sessions or the command line, and a test enforces that.
 Everything else in the library may be wrong without any false claim being
 accepted, because nothing is believed until this package has checked it.

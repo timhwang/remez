@@ -1,24 +1,24 @@
-"""Computational Kabbalah: the Ramak's letter operations as callable tools.
+"""Remez: the Ramak's letter operations as tools, a kernel that checks claims about them, and a prover.
 
-    import kabbalah
+    import remez
 
-    kabbalah.run("temurah_atbash", text="יהוה").passage.text      # 'מצפץ'
-    kabbalah.run("gematria_hechrachi", ref="Genesis 1:1").data
-    kabbalah.pipeline([("temurah_atbash", {}), ("gematria_hechrachi", {"scope": "word"})], ref="Exodus 3:14")
+    remez.run("temurah_atbash", text="יהוה").passage.text      # 'מצפץ'
+    remez.run("gematria_hechrachi", ref="Genesis 1:1").data
+    remez.pipeline([("temurah_atbash", {}), ("gematria_hechrachi", {"scope": "word"})], ref="Exodus 3:14")
 
-    session = kabbalah.Session.create("Name of 72")              # a notebook for exploring
+    session = remez.Session.create("Name of 72")              # a notebook for exploring
     step = session.run("temurah_shem_72")                         # logged, hashed, replayable
 
-    kabbalah.prove("hechrachi(ענג) = hechrachi(נגע)").proved       # a formal claim, checked by the kernel
-    kabbalah.solve("hechrachi(?x) = 248 and occurs(?x, torah(\"Torah\"))")   # fill the holes, prove the result
-    kabbalah.link("ענג", "נגע")                                    # find chains of moves connecting two texts
+    remez.prove("hechrachi(ענג) = hechrachi(נגע)").proved       # a formal claim, checked by the kernel
+    remez.solve("hechrachi(?x) = 248 and occurs(?x, torah(\"Torah\"))")   # fill the holes, prove the result
+    remez.link("ענג", "נגע")                                    # find chains of moves connecting two texts
 """
 import importlib
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 # Names are loaded on first use, so that importing the kernel alone (``import
-# kabbalah.kernel``) brings in none of the tools, sessions or command line.
+# remez.kernel``) brings in none of the tools, sessions or command line.
 _HOME = {
     "torah": "corpus",
     "Result": "registry", "ToolError": "registry", "catalogue": "registry", "get": "registry",

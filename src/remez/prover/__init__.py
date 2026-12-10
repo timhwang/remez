@@ -8,7 +8,7 @@
 
 Nothing here is trusted.  The prover may be clever, incomplete or wrong; none
 of that can make a false claim pass, because every result it returns is a
-complete theorem that :mod:`kabbalah.kernel` has checked.  The kernel does not
+complete theorem that :mod:`remez.kernel` has checked.  The kernel does not
 import this package.
 """
 from .link import FAMILIES, base_rate, link
@@ -17,7 +17,7 @@ from .solve import Found, Search, Unsolvable, solve
 
 
 def as_theorems(search: Search, prefix: str = "found") -> str:
-    """What a search found, as a theorem file that ``kabbalah check`` can verify on its own."""
+    """What a search found, as a theorem file that ``remez check`` can verify on its own."""
     lines = [f"-- Found by the prover for: {search.goal}", f"-- {'; '.join(search.notes)}", ""]
     for number, found in enumerate(search.found, 1):
         remarks = list(found.notes) + ([f"cost {found.cost}"] if found.cost is not None else []) + \

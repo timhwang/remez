@@ -3,16 +3,16 @@ import json
 
 import pytest
 
-import kabbalah
-from kabbalah import agent, cli, kernel, language, prover
-from kabbalah.prover import moves
-from kabbalah.prover.pool import pool
-from kabbalah.prover.proofs import searching
+import remez
+from remez import agent, cli, kernel, language, prover
+from remez.prover import moves
+from remez.prover.pool import pool
+from remez.prover.proofs import searching
 
 
 def checked_again(found):
     """Re-read a result as text and have the kernel check it from scratch."""
-    return kabbalah.prove(found.statement, by=found.proof).proved
+    return remez.prove(found.statement, by=found.proof).proved
 
 
 def statements(search):
@@ -34,7 +34,7 @@ def statements(search):
 def test_witnesses_are_found(claim, proof):
     found = prover.find_proof(language.parse_proposition(claim))
     assert kernel.show(found) == proof
-    assert kabbalah.prove(claim, by=proof).proved
+    assert remez.prove(claim, by=proof).proved
 
 
 def test_no_proof_is_offered_for_a_false_or_malformed_claim():
@@ -47,7 +47,7 @@ def test_no_proof_is_offered_for_a_false_or_malformed_claim():
 
 def test_a_witness_reaches_where_deciding_gives_up():
     claim = "permutation(אבגדהוזחטי, יטחזוהדגבא)"  # ten letters: 3,628,800 orderings
-    assert kabbalah.prove(claim).problem == "not well formed"  # too much work to decide
+    assert remez.prove(claim).problem == "not well formed"  # too much work to decide
     (found,) = prover.solve(claim).found
     assert found.certificate.proved and checked_again(found)
 
@@ -56,7 +56,7 @@ def test_a_witness_reaches_where_deciding_gives_up():
 
 def test_a_word_is_found_by_its_value():
     search = prover.solve('hechrachi(?x) = 248 and occurs(?x, torah("Torah"))', limit=30)
-    tool = kabbalah.run("gematria_find", ref="Torah", value=248).data
+    tool = remez.run("gematria_find", ref="Torah", value=248).data
     assert search.total == len(search.found) == tool["distinct"] == 20 and search.complete
     assert search.found[0].filled == {"?x": "אברהם"}  # the most frequent first
     assert "116 occurrences, first at Genesis 17:5 word 9" in search.found[0].notes[0]
@@ -120,9 +120,9 @@ def test_goals_the_prover_cannot_attack_are_refused_plainly():
 
 def test_holes_are_only_for_the_prover():
     with pytest.raises(language.ParseError, match="is a hole"):
-        kabbalah.prove("hechrachi(?x) = 248")
+        remez.prove("hechrachi(?x) = 248")
     with pytest.raises(language.ParseError, match="is a hole"):
-        kabbalah.check_source("theorem t : hechrachi(?x) = 248")
+        remez.check_source("theorem t : hechrachi(?x) = 248")
     hole = language.parse_goal("hechrachi(?x) = 248")
     assert kernel.check_theorem(kernel.Theorem("t", hole)).problem == "not well formed"  # the kernel itself refuses
 
@@ -141,7 +141,7 @@ def test_the_cheapest_link_comes_first():
 def test_base_rates_are_real_counts():
     first = prover.link("אברהם", "במדבר").found[0]
     assert (first.statement, first.cost, first.shared_by, first.pool_size) == ("mishkal(אברהם, במדבר)", 3, 20, 12829)
-    assert first.shared_by == kabbalah.run("gematria_find", ref="Torah", like="אברהם").data["distinct"]
+    assert first.shared_by == remez.run("gematria_find", ref="Torah", like="אברהם").data["distinct"]
     number = prover.link("אברהם", "248", depth=1).found[0]
     assert (number.statement, number.shared_by) == ("hechrachi(אברהם) = 248", 20)
     assert "common" in prover.base_rate(prover.link("שלום", "משה").found[0])
@@ -183,7 +183,7 @@ def test_every_move_is_a_real_kernel_operation():
     ctx, sample = searching(), kernel.Text((("בראשית", "ברא", "אלהים"), ("את", "השמים")))
     for move in moves.text_moves() + moves.reckonings():
         assert move.function in kernel.DEFINITIONS and move.apply(ctx, sample) is not None, move.label
-        assert kabbalah.evaluate(kernel.show(move.term(kernel.Literal(sample))))[0] == move.apply(ctx, sample)
+        assert remez.evaluate(kernel.show(move.term(kernel.Literal(sample))))[0] == move.apply(ctx, sample)
     labels = [m.label for m in moves.text_moves()]
     assert len(labels) == len(set(labels))
 
@@ -207,11 +207,11 @@ def test_moves_said_to_be_undoable_really_are():
 def test_what_is_found_can_be_saved_and_checked_independently(tmp_path, capsys):
     out = tmp_path / "found.kab"
     assert cli.main(["link", "ענג", "נגע", "--limit", "5", "--out", str(out)]) == 0
-    saved = kabbalah.check_file(out)
+    saved = remez.check_file(out)
     assert len(saved) == 5 and all(c.proved for c in saved) and saved[0].statement == "permutation(ענג, נגע)"
     assert cli.main(["check", str(out)]) == 0
     assert cli.main(["solve", 'hechrachi(?x) = 248 and occurs(?x, torah("Torah"))', "--limit", "3", "--out", str(out)]) == 0
-    assert [c.proved for c in kabbalah.check_file(out)] == [True, True, True]
+    assert [c.proved for c in remez.check_file(out)] == [True, True, True]
     assert cli.main(["solve", "?f(יהוה) = מצפץ", "--explain"]) == 0
     assert cli.main(["solve", "hechrachi(חסד) = 73"]) == 1
     assert cli.main(["solve", "substitute(אב, rows=?r) = בא"]) == 1
@@ -229,5 +229,5 @@ def test_agent_can_search():
     assert linked["found"][0]["shared_by"] == 20 and linked["found"][0]["cost"] == 3
     assert json.dumps(linked, ensure_ascii=False)
     assert "error" in agent.handle("prover_solve", {"goal": "substitute(אב, rows=?r) = בא"})
-    assert kabbalah.solve("atbash(?x) = מצפץ").found[0].filled == {"?x": "יהוה"}
-    assert kabbalah.link("ענג", "נגע").found[0].cost == 1
+    assert remez.solve("atbash(?x) = מצפץ").found[0].filled == {"?x": "יהוה"}
+    assert remez.link("ענג", "נגע").found[0].cost == 1

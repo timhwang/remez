@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Download the Torah from Tanach.us (UXLC) and rebuild ``src/kabbalah/data/torah``.
+"""Download the Torah from Tanach.us (UXLC) and rebuild ``src/remez/data/torah``.
 
 The repository already contains the built text; run this only to refresh it
 or to audit how it was produced.  Standard library only.
@@ -36,7 +36,7 @@ import xml.etree.ElementTree as ET
 BOOKS = ["Genesis", "Exodus", "Leviticus", "Numbers", "Deuteronomy"]
 URL = "https://www.tanach.us/Books/{book}.xml"
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-OUT = ROOT / "src" / "kabbalah" / "data" / "torah"
+OUT = ROOT / "src" / "remez" / "data" / "torah"
 LETTERS = re.compile("[א-ת]")
 
 

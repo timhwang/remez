@@ -20,7 +20,7 @@ Downloaded 10 December 2026 and converted by `scripts/build_corpus.py`.
 ## What was kept and what was changed
 
 - **Vowels and cantillation are kept** exactly as published. The tools strip
-  them and work on consonants; `kabbalah text REF --pointed` shows them.
+  them and work on consonants; `remez text REF --pointed` shows them.
 - **The written form (ketiv) is in the text.** Letter operations act on what a
   scroll contains, so where ketiv and qere differ the ketiv stands in the verse
   (unpointed, as in the source) and the qere is listed in `qere.tsv`.

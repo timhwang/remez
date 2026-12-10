@@ -4,8 +4,8 @@ The tools explore. This part of the library judges: you state that something is
 true, offer evidence, and a small checker accepts or refuses it. Nothing a tool
 or a session says counts as established until the kernel has checked it.
 
-Code: [kernel/](../src/kabbalah/kernel/) (the checker), [language.py](../src/kabbalah/language.py)
-(reading the notation), [proving.py](../src/kabbalah/proving.py) (reports).
+Code: [kernel/](../src/remez/kernel/) (the checker), [language.py](../src/remez/language.py)
+(reading the notation), [proving.py](../src/remez/proving.py) (reports).
 Examples: [theorems/chart.kab](../theorems/chart.kab), [theorems/torah.kab](../theorems/torah.kab).
 
 ## The three parts of a theorem
@@ -25,9 +25,9 @@ by split(witness([2, 3, 1]), decide)
   computes 123 and 123, and compares. Both hold, so the theorem is proved.
 
 ```
-$ kabbalah check theorems/chart.kab
-$ kabbalah prove 'permutation(ענג, נגע)' --by 'witness([2, 3, 1])'
-$ kabbalah eval 'hechrachi(atbash(נגע))'
+$ remez check theorems/chart.kab
+$ remez prove 'permutation(ענג, נגע)' --by 'witness([2, 3, 1])'
+$ remez eval 'hechrachi(atbash(נגע))'
 ```
 
 `check` reads files (or every `.kab` file in a folder) and exits with status 1
@@ -43,7 +43,7 @@ retold in plain English: what is claimed, how each side is worked out step by
 step, what the proof points to, and what the result depends on.
 
 ```
-$ kabbalah prove 'hechrachi(finals(atbash("בינה מלאכותית"))) = hechrachi(מלאך)' --readable
+$ remez prove 'hechrachi(finals(atbash("בינה מלאכותית"))) = hechrachi(מלאך)' --readable
 PROVED
 
 The claim is that the ordinary value of the last letters of the words of “בינה מלאכותית” under Atbash equals the ordinary value of מלאך.
@@ -78,10 +78,10 @@ Three levels of detail are therefore available for any theorem:
 | `--readable` | The same, in plain English |
 
 The plain-English account is a convenience for readers and is not part of the
-kernel ([narration.py](../src/kabbalah/narration.py)). It only describes a
+kernel ([narration.py](../src/remez/narration.py)). It only describes a
 certificate the kernel has already issued, and it recomputes every value it
 shows with the kernel's own evaluator, so it cannot say something different
-from what was checked. From Python it is `kabbalah.readable(certificate)`.
+from what was checked. From Python it is `remez.readable(certificate)`.
 
 ## Writing claims
 
@@ -124,7 +124,7 @@ Lists to quantify over: a range `a..b`, a written list `[אמן, סוכה]`,
 A file may also name a term for reuse: `def sea := torah("Exodus 14:19-21")`.
 Comments start with `--`.
 
-`kabbalah definitions` lists every function with its settings. The functions
+`remez definitions` lists every function with its settings. The functions
 have the names of the tools without the family prefix: the tool
 `temurah_atbash` is the function `atbash`, `gematria_hechrachi` is `hechrachi`,
 `notarikon_initials` is `initials`. A few differ: `dilug_letters` is `skip`,
@@ -177,7 +177,7 @@ otherwise. A claim about letters and their values alone rests on nothing:
 A claim that spells out letter names rests on how they are spelled:
 
 ```
-$ kabbalah prove 'shemi(יהוה) = hechrachi(אדם)'
+$ remez prove 'shemi(יהוה) = hechrachi(אדם)'
 ✓ claim
     shemi(יהוה) = hechrachi(אדם)
     ← evaluated: 45 = 45
@@ -213,11 +213,11 @@ small and separate so that it can be read.
 
 | Trusted | What it holds |
 |---|---|
-| [kernel/terms.py](../src/kabbalah/kernel/terms.py) | The language of claims and proofs, as data |
-| [kernel/definitions.py](../src/kabbalah/kernel/definitions.py) | What each operation *is*, from letters, values and positions |
-| [kernel/checker.py](../src/kabbalah/kernel/checker.py) | Evaluating claims, the four proof rules, recording dependencies |
-| [hebrew.py](../src/kabbalah/hebrew.py), [corpus.py](../src/kabbalah/corpus.py), [text.py](../src/kabbalah/text.py) | The alphabet and letter values; loading the Torah and reading references |
-| [data/](../src/kabbalah/data/) | The Torah, the alphabet tables, the spellings, the vowel signs |
+| [kernel/terms.py](../src/remez/kernel/terms.py) | The language of claims and proofs, as data |
+| [kernel/definitions.py](../src/remez/kernel/definitions.py) | What each operation *is*, from letters, values and positions |
+| [kernel/checker.py](../src/remez/kernel/checker.py) | Evaluating claims, the four proof rules, recording dependencies |
+| [hebrew.py](../src/remez/hebrew.py), [corpus.py](../src/remez/corpus.py), [text.py](../src/remez/text.py) | The alphabet and letter values; loading the Torah and reading references |
+| [data/](../src/remez/data/) | The Torah, the alphabet tables, the spellings, the vowel signs |
 
 That is about 1,900 lines including comments. Everything else is **not**
 trusted: the 52 tools, the prover, the sessions, the command line, the agent
@@ -261,7 +261,7 @@ nine letters. Give a witness, narrow the claim, or raise `--budget`.
 
 ## Certificates
 
-`kabbalah check --out FILE` and `kabbalah prove --json` write the outcome as
+`remez check --out FILE` and `remez prove --json` write the outcome as
 JSON. A certificate holds the theorem's name, the statement in canonical
 spelling with its SHA-256, the proof, whether it was proved, the reason if not,
 everything it rests on, the step-by-step explanation, the work done, and the
@@ -270,16 +270,16 @@ kernel version.
 ## From Python, and for programs that write proofs
 
 ```python
-import kabbalah
+import remez
 
-certificate = kabbalah.prove("permutation(ענג, נגע)", by="witness([2, 3, 1])")
+certificate = remez.prove("permutation(ענג, נגע)", by="witness([2, 3, 1])")
 certificate.proved          # True
 certificate.assumptions     # []
 certificate.to_json()
 
-kabbalah.check_file("theorems/chart.kab")        # a list of certificates
-kabbalah.evaluate("hechrachi(atbash(נגע))")      # (216, [what it rests on])
-kabbalah.proving.vocabulary()                    # every function, setting, named claim and proof rule
+remez.check_file("theorems/chart.kab")        # a list of certificates
+remez.evaluate("hechrachi(atbash(נגע))")      # (216, [what it rests on])
+remez.proving.vocabulary()                    # every function, setting, named claim and proof rule
 ```
 
 This repository has its own search program, the prover ([prover.md](prover.md)),
@@ -289,7 +289,7 @@ proofs has the same two ways in. It can write the text
 notation above. Or it can build the kernel's data directly and skip the parser:
 
 ```python
-from kabbalah.kernel import Call, Compare, Decide, ListOf, Literal, Predicate, Text, Theorem, Witness, check_theorem
+from remez.kernel import Call, Compare, Decide, ListOf, Literal, Predicate, Text, Theorem, Witness, check_theorem
 
 word = lambda letters: Literal(Text(((letters,),)))
 theorem = Theorem("found", Predicate("permutation", (word("ענג"), word("נגע"))),
@@ -297,8 +297,8 @@ theorem = Theorem("found", Predicate("permutation", (word("ענג"), word("נג�
 check_theorem(theorem).proved
 ```
 
-`kabbalah definitions --json` gives the same vocabulary to a program in another
-language, and `kabbalah.kernel.show` writes any claim or proof back as text.
+`remez definitions --json` gives the same vocabulary to a program in another
+language, and `remez.kernel.show` writes any claim or proof back as text.
 The search can be as elaborate and as unreliable as it likes, since the kernel
 checks whatever it produces.
 

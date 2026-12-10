@@ -7,15 +7,15 @@ import sys
 
 import pytest
 
-import kabbalah
-from kabbalah import agent, cli, kernel, language, proving, tzeruf
+import remez
+from remez import agent, cli, kernel, language, proving, tzeruf
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 THEOREMS = sorted((ROOT / "theorems").glob("*.kab"))
 
 
 def prove(claim, by=None, **options):
-    return kabbalah.prove(claim, by, **options)
+    return remez.prove(claim, by, **options)
 
 
 def rests(claim, by=None):
@@ -26,12 +26,12 @@ def rests(claim, by=None):
 
 @pytest.mark.parametrize("path", THEOREMS, ids=lambda p: p.name)
 def test_every_stated_theorem_is_proved(path):
-    certificates = kabbalah.check_file(path)
+    certificates = remez.check_file(path)
     assert certificates and [c.name for c in certificates if not c.proved] == []
 
 
 def test_the_chart_is_fully_stated():
-    names = [c.name for c in kabbalah.check_file(ROOT / "theorems" / "chart.kab")]
+    names = [c.name for c in remez.check_file(ROOT / "theorems" / "chart.kab")]
     assert len(names) >= 40 and {"delight_affliction", "the_72_triplets", "reckoning_9_fill_count_spell"} <= set(names)
 
 
@@ -122,7 +122,7 @@ def test_unparseable_text_is_an_error_not_a_verdict():
         with pytest.raises(language.ParseError):
             prove(bad)
     with pytest.raises(language.ParseError):
-        kabbalah.check_source("theorem a : 1 = 1\ntheorem a : 2 = 2")
+        remez.check_source("theorem a : 1 = 1\ntheorem a : 2 = 2")
 
 
 # -- what a result rests on ------------------------------------------------------
@@ -149,7 +149,7 @@ def test_final_letter_convention_is_reported_only_when_a_final_letter_is_valued(
 def test_text_alphabet_and_number_words_are_reported():
     found = rests('atbash(word(torah("Genesis 1:1"), 1)) = שגתבמא and mispari(י) = 575 and spell(26) = "עשרים וששה"')
     assert found[("text", "Genesis")][0].startswith("UXLC 2.6")
-    assert kabbalah.torah().manifest["books"][0]["sha256"] in found[("text", "Genesis")][0]
+    assert remez.torah().manifest["books"][0]["sha256"] in found[("text", "Genesis")][0]
     assert found[("alphabet", "atbash")][0].startswith("את בש גר")
     assert found[("number word", "10")] == ("עשרה", None) and found[("number word", "26")] == ("עשרים וששה", None)
     assert found[("convention", "compound number words")] == ("joined with ו", False)
@@ -168,11 +168,11 @@ SAMPLES = ["Genesis 1", "Exodus 14:19-21", "Deuteronomy 32:1-9", "Numbers 10:33-
 
 
 def kernel_text(term):
-    return kabbalah.evaluate(term)[0].lines
+    return remez.evaluate(term)[0].lines
 
 
 def tool_text(tool, ref, **params):
-    return tuple(line.words for line in kabbalah.run(tool, ref=ref, **params).passage.lines)
+    return tuple(line.words for line in remez.run(tool, ref=ref, **params).passage.lines)
 
 
 @pytest.mark.parametrize("ref", SAMPLES)
@@ -217,29 +217,29 @@ def test_reckonings_agree(ref):
         if ref == "Torah" and params.get("per") == "total":
             continue  # the Torah's total is past the largest number either side can spell
         settings = "".join(f", {k}={str(v).lower() if isinstance(v, bool) else v}" for k, v in params.items())
-        mine = kabbalah.evaluate(f"{method}({t}{settings})")[0]
-        theirs = kabbalah.run(f"gematria_{method}", ref=ref, **params).data["results"][0]["value"]
+        mine = remez.evaluate(f"{method}({t}{settings})")[0]
+        theirs = remez.run(f"gematria_{method}", ref=ref, **params).data["results"][0]["value"]
         assert mine == theirs, (method, params)
 
 
 def test_number_words_rearrangement_and_counts_agree():
     for number in list(range(1, 1200)) + [1999, 2000, 2001, 10000, 11000, 12345, 304850, 999999]:
         for conjunction in (True, False):
-            mine = str(kabbalah.evaluate(f"spell({number}, conjunction={str(conjunction).lower()})")[0])
-            assert mine == kabbalah.run("gematria_spell_number", number=number, conjunction=conjunction).data["words"]
+            mine = str(remez.evaluate(f"spell({number}, conjunction={str(conjunction).lower()})")[0])
+            assert mine == remez.run("gematria_spell_number", number=number, conjunction=conjunction).data["words"]
     for number in (0, 9, 999, 1000, 1080, 5 * 216, 304850, 999999999):
         for mode in ("thousands", "digits", "root"):
-            assert kabbalah.evaluate(f"reduce({number}, mode={mode})")[0] == \
-                kabbalah.run("gematria_reduce_number", number=number, mode=mode).data["value"]
+            assert remez.evaluate(f"reduce({number}, mode={mode})")[0] == \
+                remez.run("gematria_reduce_number", number=number, mode=mode).data["value"]
     for word in ("אבג", "אהיה", "אאבבגג", "בראשית", "ממלכת"):
-        assert kabbalah.evaluate(f"arrangements({word})")[0] == tzeruf.arrangements(word)
-        assert str(kabbalah.evaluate(f"rearrange({word}, order={list(range(len(word), 0, -1))})")[0]) == \
-            kabbalah.run("tzeruf_rearrange", text=word, order=list(range(len(word), 0, -1))).passage.text
+        assert remez.evaluate(f"arrangements({word})")[0] == tzeruf.arrangements(word)
+        assert str(remez.evaluate(f"rearrange({word}, order={list(range(len(word), 0, -1))})")[0]) == \
+            remez.run("tzeruf_rearrange", text=word, order=list(range(len(word), 0, -1))).passage.text
     assert kernel_text('shem_72(torah("Exodus 14:19-21"))') == tool_text("temurah_shem_72", "Exodus 14:19-21")
 
 
 def test_every_kernel_function_names_a_real_tool():
-    tools = {t.name for t in kabbalah.catalogue()}
+    tools = {t.name for t in remez.catalogue()}
     assert {d.tool for d in kernel.DEFINITIONS.values() if d.tool} <= tools
 
 
@@ -247,7 +247,7 @@ def test_every_kernel_function_names_a_real_tool():
 
 def test_the_kernel_imports_only_its_trusted_base():
     allowed = {"hebrew", "corpus", "terms", "definitions", "checker"}
-    for path in (ROOT / "src" / "kabbalah" / "kernel").glob("*.py"):
+    for path in (ROOT / "src" / "remez" / "kernel").glob("*.py"):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if isinstance(node, ast.ImportFrom) and node.level:
                 origin = (node.module or "").split(".")[0]
@@ -261,19 +261,19 @@ def test_the_kernel_imports_only_its_trusted_base():
 def test_checking_a_proof_loads_none_of_the_tools():
     program = (
         "import sys\n"
-        "from kabbalah.kernel import *\n"
+        "from remez.kernel import *\n"
         "word = lambda s: Literal(Text(((s,),)))\n"
         "claim = All((Predicate('permutation', (word('ענג'), word('נגע'))),"
         " Compare('=', Call('hechrachi', (Call('atbash', (Reference('Genesis 1:1'),)),)), Literal(3541))))\n"
         "proof = Split((Witness(ListOf((Literal(2), Literal(3), Literal(1))), Decide()), Decide()))\n"
         "assert check_theorem(Theorem('t', claim, proof)).proved\n"
-        "print(sorted(m for m in sys.modules if m.startswith('kabbalah')))\n")
+        "print(sorted(m for m in sys.modules if m.startswith('remez')))\n")
     done = subprocess.run([sys.executable, "-c", program], capture_output=True, text=True,
                           env={"PYTHONPATH": str(ROOT / "src"), "PYTHONIOENCODING": "utf-8"})
     assert done.returncode == 0, done.stderr
     loaded = set(json.loads(done.stdout.replace("'", '"')))
-    assert loaded == {"kabbalah", "kabbalah.hebrew", "kabbalah.text", "kabbalah.corpus", "kabbalah.kernel",
-                      "kabbalah.kernel.terms", "kabbalah.kernel.definitions", "kabbalah.kernel.checker"}
+    assert loaded == {"remez", "remez.hebrew", "remez.text", "remez.corpus", "remez.kernel",
+                      "remez.kernel.terms", "remez.kernel.definitions", "remez.kernel.checker"}
 
 
 # -- the outer faces ---------------------------------------------------------------
@@ -320,13 +320,13 @@ def test_agent_can_state_and_check_claims():
 
 # -- vowels ------------------------------------------------------------------------
 
-VOWEL_TABLE = json.loads((ROOT / "src" / "kabbalah" / "data" / "vowels.json").read_text(encoding="utf-8"))
+VOWEL_TABLE = json.loads((ROOT / "src" / "remez" / "data" / "vowels.json").read_text(encoding="utf-8"))
 MARK = {name: sign["marks"][0] for name, sign in VOWEL_TABLE["signs"].items() if sign["marks"]}
 DOT = "\u05bc"
 
 
 def value(term):
-    return kabbalah.evaluate(term)[0]
+    return remez.evaluate(term)[0]
 
 
 def names(term):
@@ -431,7 +431,7 @@ def test_the_whole_torah_reads_through_the_mapping():
 
 def test_the_vowel_tool_and_the_kernel_agree():
     for chosen in ("five", "six", "twelve"):
-        row = kabbalah.run("tzeruf_vowels", text="אבג", vowels=chosen, limit=2000).data["results"][0]
+        row = remez.run("tzeruf_vowels", text="אבג", vowels=chosen, limit=2000).data["results"][0]
         patterns = [[s.name for s in p] for p in value(f"vowel_patterns(3, set={chosen})")]
         assert row["patterns"] == patterns and row["count"] == len(patterns) == value(f"vocalizations(אבג, set={chosen})")
         for form, pattern in zip(row["forms"], row["patterns"]):

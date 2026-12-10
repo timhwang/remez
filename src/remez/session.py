@@ -7,7 +7,7 @@ dead ends and half-formed ideas, kept so that they can be traced and repeated.
 A session makes no formal claims.  Its notes and its conclusion are free text
 that nothing checks; ``verify`` confirms only that the recorded steps still
 produce the recorded outputs.  To assert that something is *true*, state it as
-a theorem and have the kernel check it (:mod:`kabbalah.proving`).
+a theorem and have the kernel check it (:mod:`remez.proving`).
 
 A session is a folder::
 
@@ -51,8 +51,8 @@ class SessionError(ToolError):
 
 
 def sessions_root(root: str | os.PathLike | None = None) -> pathlib.Path:
-    """Where sessions are kept: the given folder, $KABBALAH_SESSIONS, or ./sessions."""
-    return pathlib.Path(root or os.environ.get("KABBALAH_SESSIONS") or pathlib.Path.cwd() / "sessions")
+    """Where sessions are kept: the given folder, $REMEZ_SESSIONS, or ./sessions."""
+    return pathlib.Path(root or os.environ.get("REMEZ_SESSIONS") or pathlib.Path.cwd() / "sessions")
 
 
 def _now() -> str:
@@ -102,7 +102,7 @@ class Session:
         (directory / "log.jsonl").touch()
         session = cls(directory)
         session._append({"type": "init", "kind": "exploration", "actor": actor, "title": title, "purpose": purpose,
-                         "library": f"kabbalah {__version__}", "text": torah().fingerprint()})
+                         "library": f"remez {__version__}", "text": torah().fingerprint()})
         return session
 
     @classmethod
@@ -318,7 +318,7 @@ class Session:
             lines += [info["purpose"], ""]
         lines += ["*An exploration log. It records what was run and can be replayed, but it proves nothing: "
                   "notes and conclusions here are unchecked. Formal claims are stated as theorems and checked "
-                  "by the kernel (`kabbalah prove`, `kabbalah check`).*", ""]
+                  "by the kernel (`remez prove`, `remez check`).*", ""]
         text = entries[0]["text"]
         lines += [f"- Session: `{self.id}` ({info['status']})", f"- Started: {info['created']} by {info['actor']}",
                   f"- Text: {text['title']}, {text['edition']}", f"- Library: {entries[0]['library']}", "", "## Steps", ""]

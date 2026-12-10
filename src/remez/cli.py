@@ -1,4 +1,4 @@
-"""Command line for the library.  Run ``kabbalah --help``."""
+"""Command line for the library.  Run ``remez --help``."""
 from __future__ import annotations
 
 import argparse
@@ -17,35 +17,35 @@ from .session import Session, get_active, sessions_root, set_active
 
 EPILOG = """\
 examples:
-  kabbalah tools                                   list every tool, by family
-  kabbalah describe temurah_achas_beta             parameters and source of one tool
-  kabbalah text "Exodus 14:19-21" --pointed        read the Torah
-  kabbalah run temurah_atbash --text יהוה          one tool on typed text
-  kabbalah run gematria_hechrachi --ref "Genesis 1:1" scope=word
-  kabbalah run torah_stats --ref Torah             a tool on the whole Torah
-  kabbalah pipe --ref "Genesis 1:1" temurah_albam "gematria_hechrachi scope=word"
-  kabbalah pipe --file examples/recipe.json        a long sequence kept in a JSON file
+  remez tools                                   list every tool, by family
+  remez describe temurah_achas_beta             parameters and source of one tool
+  remez text "Exodus 14:19-21" --pointed        read the Torah
+  remez run temurah_atbash --text יהוה          one tool on typed text
+  remez run gematria_hechrachi --ref "Genesis 1:1" scope=word
+  remez run torah_stats --ref Torah             a tool on the whole Torah
+  remez pipe --ref "Genesis 1:1" temurah_albam "gematria_hechrachi scope=word"
+  remez pipe --file examples/recipe.json        a long sequence kept in a JSON file
 
   formal claims, checked by the kernel:
-  kabbalah prove 'hechrachi(ענג) = hechrachi(נגע)'
-  kabbalah prove 'permutation(ענג, נגע)' --by 'witness([2, 3, 1])'
-  kabbalah prove 'hechrachi(atbash(ענג)) = hechrachi(גבורה)' --readable    …explained in plain English
-  kabbalah check theorems/                         check every theorem file in a folder
-  kabbalah eval 'hechrachi(atbash(נגע))'           the value of a term, and what it rests on
-  kabbalah definitions                             everything a claim may mention
+  remez prove 'hechrachi(ענג) = hechrachi(נגע)'
+  remez prove 'permutation(ענג, נגע)' --by 'witness([2, 3, 1])'
+  remez prove 'hechrachi(atbash(ענג)) = hechrachi(גבורה)' --readable    …explained in plain English
+  remez check theorems/                         check every theorem file in a folder
+  remez eval 'hechrachi(atbash(נגע))'           the value of a term, and what it rests on
+  remez definitions                             everything a claim may mention
 
   searching for proofs (whatever is found is checked by the kernel before it is shown):
-  kabbalah solve 'hechrachi(?x) = 248 and occurs(?x, torah("Torah"))'   fill the ?holes
-  kabbalah solve '?f(יהוה) = מצפץ'                 which move does this?
-  kabbalah link ענג נגע                            chains of moves that connect two texts
-  kabbalah link אברהם במדבר --out found.kab        …saved as a theorem file
+  remez solve 'hechrachi(?x) = 248 and occurs(?x, torah("Torah"))'   fill the ?holes
+  remez solve '?f(יהוה) = מצפץ'                 which move does this?
+  remez link ענג נגע                            chains of moves that connect two texts
+  remez link אברהם במדבר --out found.kab        …saved as a theorem file
 
   sessions, a notebook for exploring (they record what was run; they prove nothing):
-  kabbalah session new "Name of 72" --purpose "Derive the triplets"
-  kabbalah run temurah_shem_72 --note "three 72-letter verses"     (logged as step 1)
-  kabbalah run gematria_hechrachi --from 1 scope=word              (logged as step 2)
-  kabbalah session finalize --conclusion "..."
-  kabbalah session verify                          replay the session and check every hash
+  remez session new "Name of 72" --purpose "Derive the triplets"
+  remez run temurah_shem_72 --note "three 72-letter verses"     (logged as step 1)
+  remez run gematria_hechrachi --from 1 scope=word              (logged as step 2)
+  remez session finalize --conclusion "..."
+  remez session verify                          replay the session and check every hash
 """
 
 
@@ -69,9 +69,9 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="kabbalah", description="The Ramak's letter operations on the Hebrew Torah.",
+    parser = argparse.ArgumentParser(prog="remez", description="The Ramak's letter operations on the Hebrew Torah.",
                                      epilog=EPILOG, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--sessions", metavar="DIR", help="folder holding sessions (default ./sessions or $KABBALAH_SESSIONS)")
+    parser.add_argument("--sessions", metavar="DIR", help="folder holding sessions (default ./sessions or $REMEZ_SESSIONS)")
     commands = parser.add_subparsers(dest="command", required=True, metavar="command")
 
     p = commands.add_parser("tools", help="list the tools")
@@ -196,7 +196,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = commands.add_parser("session", help="a notebook for exploring: start, inspect, verify and close sessions",
                             description="Sessions record what was run while exploring, so drafts can be traced and "
                                         "repeated. They make no formal claims: to assert that something is true, "
-                                        "state it as a theorem and check it with 'kabbalah prove' or 'kabbalah check'.")
+                                        "state it as a theorem and check it with 'remez prove' or 'remez check'.")
     actions = p.add_subparsers(dest="action", required=True, metavar="action")
     a = actions.add_parser("new", help="start a session and make it active")
     a.add_argument("title")
@@ -255,7 +255,7 @@ def pick_session(args: argparse.Namespace, required: bool = False, or_latest: bo
     if session is None and or_latest:  # reading commands fall back to the most recent session
         session = (Session.all(args.sessions) or [None])[-1]
     if session is None and required:
-        raise ToolError('no active session; start one with: kabbalah session new "title"')
+        raise ToolError('no active session; start one with: remez session new "title"')
     return session
 
 
@@ -298,7 +298,7 @@ def cmd_tools(args: argparse.Namespace) -> None:
                     kind = "→ text" if t.returns == "text" else "→ data"
                     first = t.summary.split(". ")[0].split(": ")[0].rstrip(".")
                     print(f"  {t.name:26} {kind}  {first if len(first) <= 88 else first[:87] + '…'}")
-        print(f"\n{len(registry.catalogue(args.family))} tools. 'kabbalah describe NAME' shows parameters.")
+        print(f"\n{len(registry.catalogue(args.family))} tools. 'remez describe NAME' shows parameters.")
 
 
 def cmd_describe(args: argparse.Namespace) -> None:
@@ -493,7 +493,7 @@ def cmd_session_new(args: argparse.Namespace) -> None:
     session = Session.create(args.title, args.purpose, args.actor, args.sessions)
     set_active(session.id, args.sessions)
     print(f"session {session.id} started and active\n  {session.directory}\n"
-          "  (a notebook: it records what you run. To assert a result, use 'kabbalah prove'.)")
+          "  (a notebook: it records what you run. To assert a result, use 'remez prove'.)")
 
 
 def cmd_session_list(args: argparse.Namespace) -> None:

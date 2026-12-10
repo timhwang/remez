@@ -1,14 +1,14 @@
 """State a claim, check it with the kernel, and report the outcome.
 
-    import kabbalah
+    import remez
 
-    kabbalah.prove("hechrachi(ענג) = hechrachi(נגע)").proved                       # True
-    kabbalah.prove("permutation(ענג, נגע)", by="witness([2, 3, 1])").explanation
-    kabbalah.check_file("theorems/chart.kab")                                      # a list of certificates
-    kabbalah.evaluate("hechrachi(atbash(נגע))")                                    # (216, [what it rests on])
+    remez.prove("hechrachi(ענג) = hechrachi(נגע)").proved                       # True
+    remez.prove("permutation(ענג, נגע)", by="witness([2, 3, 1])").explanation
+    remez.check_file("theorems/chart.kab")                                      # a list of certificates
+    remez.evaluate("hechrachi(atbash(נגע))")                                    # (216, [what it rests on])
 
 This module reads text and formats reports.  The judgement itself is made by
-:mod:`kabbalah.kernel`; see :mod:`kabbalah.language` for the notation.
+:mod:`remez.kernel`; see :mod:`remez.language` for the notation.
 """
 from __future__ import annotations
 

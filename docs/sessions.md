@@ -3,7 +3,7 @@
 A session is the record of one piece of exploratory work: every tool run, in
 order, with enough detail to trace an output back to the text it came from and
 to run it all again. It is the place for drafts, dead ends and half-formed
-ideas. Code: [session.py](../src/kabbalah/session.py).
+ideas. Code: [session.py](../src/remez/session.py).
 
 **A session makes no formal claims.** Its notes and its conclusion are free
 text that nothing checks, and `verify` confirms only that the recorded steps
@@ -21,11 +21,11 @@ to assert, state it as a theorem and have the kernel check it; see
 ## The life of a session
 
 ```bash
-kabbalah session new "Name of 72" --purpose "Derive the triplets from Exodus 14:19-21"
-kabbalah run temurah_shem_72 --note "three verses of 72 letters; the middle one read backward"
-kabbalah run gematria_hechrachi --from 1 scope=word
-kabbalah session note "the first triplet, והו, is 17" --step 2
-kabbalah session finalize --step 1 --conclusion "The 72 triplets."
+remez session new "Name of 72" --purpose "Derive the triplets from Exodus 14:19-21"
+remez run temurah_shem_72 --note "three verses of 72 letters; the middle one read backward"
+remez run gematria_hechrachi --from 1 scope=word
+remez session note "the first triplet, והו, is 17" --step 2
+remez session finalize --step 1 --conclusion "The 72 triplets."
 ```
 
 `session new` makes the session active. While one is active, every `run`,
@@ -35,13 +35,13 @@ conclusion and closes the session, after which nothing more can be added.
 
 | Command | What it does |
 |---|---|
-| `kabbalah session list` | All sessions; `*` marks the active one |
-| `kabbalah session use ID` | Make an open session active again |
-| `kabbalah session show [ID]` | The log, step by step. `--step N` prints one step's complete output |
-| `kabbalah session verify [ID]` | Check the hash chain and re-run every step |
-| `kabbalah session report [ID]` | Write the session as Markdown (`report.md`) |
+| `remez session list` | All sessions; `*` marks the active one |
+| `remez session use ID` | Make an open session active again |
+| `remez session show [ID]` | The log, step by step. `--step N` prints one step's complete output |
+| `remez session verify [ID]` | Check the hash chain and re-run every step |
+| `remez session report [ID]` | Write the session as Markdown (`report.md`) |
 
-Sessions live in `./sessions`, or in `$KABBALAH_SESSIONS`, or wherever
+Sessions live in `./sessions`, or in `$REMEZ_SESSIONS`, or wherever
 `--sessions DIR` points.
 
 ## What is on disk
@@ -112,7 +112,7 @@ hash. It also checks the stored output files, and that the Torah text is the
 one the session was run on.
 
 ```
-$ kabbalah session verify
+$ remez session verify
 verified: 9 entries, hash chain intact, 6 steps replayed with identical output
 ```
 
@@ -122,9 +122,9 @@ not prove who wrote it; `actor` is whatever name the caller gave.
 ## From Python
 
 ```python
-import kabbalah
+import remez
 
-session = kabbalah.Session.create("Exodus 3:14 under Atbash", actor="researcher")
+session = remez.Session.create("Exodus 3:14 under Atbash", actor="researcher")
 first = session.run("temurah_atbash", ref="Exodus 3:14", note="reflect the verse")
 session.run("gematria_hechrachi", from_step=first.seq, scope="word")
 session.note("…", step=first.seq)

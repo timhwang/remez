@@ -4,16 +4,16 @@ Each test is one row of the chart, so a failure names the move that broke.
 """
 import pytest
 
-import kabbalah
-from kabbalah import hebrew, temurah, tzeruf
+import remez
+from remez import hebrew, temurah, tzeruf
 
 
 def text(tool, source, **params):
-    return kabbalah.run(tool, text=source, **params).passage.text
+    return remez.run(tool, text=source, **params).passage.text
 
 
 def data(tool, source=None, **params):
-    return kabbalah.run(tool, text=source, **params).data
+    return remez.run(tool, text=source, **params).data
 
 
 def value(method, source, **params):
@@ -127,12 +127,12 @@ def test_reverse_alphabet_and_reversed_name():
 
 
 def test_substitutions_undo_themselves():
-    sample = kabbalah.torah().select("Genesis 1")
+    sample = remez.torah().select("Genesis 1")
     for name in ("atbash", "albam", "atbach", "yashar"):
-        once = kabbalah.run(f"temurah_{name}", passage=sample).passage
-        assert kabbalah.run(f"temurah_{name}", passage=once).passage == sample
-    forward = kabbalah.run("temurah_avgad", passage=sample).passage
-    assert kabbalah.run("temurah_tashrak", passage=forward).passage == sample
+        once = remez.run(f"temurah_{name}", passage=sample).passage
+        assert remez.run(f"temurah_{name}", passage=once).passage == sample
+    forward = remez.run("temurah_avgad", passage=sample).passage
+    assert remez.run("temurah_tashrak", passage=forward).passage == sample
 
 
 def test_231_gates():
@@ -167,9 +167,9 @@ def test_ascent_and_descent():
 
 
 def test_72_triplets():
-    verses = kabbalah.torah().select("Exodus 14:19-21")
+    verses = remez.torah().select("Exodus 14:19-21")
     assert [len(line.letters) for line in verses.lines] == [72, 72, 72]
-    names = kabbalah.run("temurah_shem_72").passage.words
+    names = remez.run("temurah_shem_72").passage.words
     assert len(names) == 72 and names[0] == "והו"
     assert (verses.lines[0].letters[0], verses.lines[1].letters[-1], verses.lines[2].letters[0]) == ("ו", "ה", "ו")
 
@@ -245,14 +245,14 @@ def test_word_initials_endings_interiors():
 
 
 def test_verse_openings_and_endings():
-    opening = kabbalah.run("notarikon_verse_initials", ref="Genesis 1:1-2", final_forms=False).passage.text
-    ending = kabbalah.run("notarikon_verse_finals", ref="Genesis 1:1-2", final_forms=False).passage.text
+    opening = remez.run("notarikon_verse_initials", ref="Genesis 1:1-2", final_forms=False).passage.text
+    ending = remez.run("notarikon_verse_finals", ref="Genesis 1:1-2", final_forms=False).passage.text
     assert opening == "בו" and ending == "צמ"
-    last_words = kabbalah.run("notarikon_verse_finals", ref="Genesis 1:1-2", unit="word").passage.words
+    last_words = remez.run("notarikon_verse_finals", ref="Genesis 1:1-2", unit="word").passage.words
     assert [w[-1] for w in last_words] == ["ץ", "ם"]
 
 
 def test_letters_at_intervals():
     full_spelling = "הנסתרות ליהוה אלהינו"
     assert text("dilug_letters", full_spelling, start=1, step=2, group=3, final_forms=False) == "הסר תיו אהנ"
-    assert kabbalah.torah().select("Deuteronomy 29:28").words[0] == "הנסתרת"  # the Torah's own, shorter spelling
+    assert remez.torah().select("Deuteronomy 29:28").words[0] == "הנסתרת"  # the Torah's own, shorter spelling

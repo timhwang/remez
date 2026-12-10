@@ -1,7 +1,7 @@
 -- The worked examples of the chart "The Ramak's moves" (Pardes Rimmonim, Gate 30),
 -- each stated as a theorem and checked by the kernel.
 --
---     kabbalah check theorems/chart.kab --explain
+--     remez check theorems/chart.kab --explain
 --
 -- A theorem with no "by" is proved by evaluating it.
 

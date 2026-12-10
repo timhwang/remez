@@ -1,8 +1,13 @@
-# Computational Kabbalah
+# Remez
 
 The Hebrew Torah, the letter operations of R. Moshe Cordovero (the Ramak) as
 tools, a small kernel that checks formal claims about them, and a prover that
 searches for proofs.
+
+*Remez* (רמז, "hint") is the second of the four traditional levels of reading
+the Torah: the level of allusion, where a word points beyond itself through its
+letters and its number. It is the traditional home of gematria and notarikon,
+which is what this library computes.
 
 In *Pardes Rimmonim*, Gate 30 (שער הצירוף), the Ramak sorts the mechanical ways
 of working on Hebrew letters into families:
@@ -18,10 +23,10 @@ This repository lets you do four things with them:
 
 | | What it is for | How |
 |---|---|---|
-| **Explore** | Run the moves, alone or in sequence, on the whole Torah or any part | 52 tools: `kabbalah run`, `kabbalah pipe` |
-| **Prove** | State that something is true and have it checked | A claim language and a kernel: `kabbalah prove`, `kabbalah check` |
-| **Search** | Find what makes a claim true, or what connects two texts | A prover: `kabbalah solve`, `kabbalah link` |
-| **Keep notes** | Record an exploration so it can be traced and repeated | Sessions: `kabbalah session` |
+| **Explore** | Run the moves, alone or in sequence, on the whole Torah or any part | 52 tools: `remez run`, `remez pipe` |
+| **Prove** | State that something is true and have it checked | A claim language and a kernel: `remez prove`, `remez check` |
+| **Search** | Find what makes a claim true, or what connects two texts | A prover: `remez solve`, `remez link` |
+| **Keep notes** | Record an exploration so it can be traced and repeated | Sessions: `remez session` |
 
 One line runs through all of it. The tools and the prover are for finding
 things, and nothing they report is taken as established. A result counts as
@@ -37,37 +42,37 @@ Python 3.10 or later, and nothing else.
 python3 -m venv .venv && .venv/bin/pip install -e .
 ```
 
-That puts the `kabbalah` command in `.venv/bin`. (To skip installing, use
-`PYTHONPATH=src python3 -m kabbalah` wherever `kabbalah` appears below.)
+That puts the `remez` command in `.venv/bin`. (To skip installing, use
+`PYTHONPATH=src python3 -m remez` wherever `remez` appears below.)
 
 Explore:
 
 ```bash
-kabbalah tools                                       # the 52 tools, by family
-kabbalah text "Genesis 1:1-3" --pointed              # read the Torah
-kabbalah run temurah_atbash --text יהוה              # מצפץ
-kabbalah run gematria_hechrachi --ref "Genesis 1:1"  # 2701
-kabbalah run temurah_shem_72                         # the 72 triplets from Exodus 14:19-21
-kabbalah run gematria_find --ref Torah like=אברהם    # every word in the Torah worth 248
+remez tools                                       # the 52 tools, by family
+remez text "Genesis 1:1-3" --pointed              # read the Torah
+remez run temurah_atbash --text יהוה              # מצפץ
+remez run gematria_hechrachi --ref "Genesis 1:1"  # 2701
+remez run temurah_shem_72                         # the 72 triplets from Exodus 14:19-21
+remez run gematria_find --ref Torah like=אברהם    # every word in the Torah worth 248
 ```
 
 Prove:
 
 ```bash
-kabbalah prove 'hechrachi(ענג) = hechrachi(נגע)'                 # proved: 123 = 123
-kabbalah prove 'permutation(ענג, נגע)' --by 'witness([2, 3, 1])'  # proved, by the ordering given
-kabbalah prove 'hechrachi(חסד) = 73'                             # refused: the left side is 72
-kabbalah prove 'vowels(word(pointed_torah("Genesis 1:1"), 1)) = [sheva, tsere, none, hiriq, none, none]'
-kabbalah check theorems/                                         # the Ramak's chart and more, as 58 checked theorems
+remez prove 'hechrachi(ענג) = hechrachi(נגע)'                 # proved: 123 = 123
+remez prove 'permutation(ענג, נגע)' --by 'witness([2, 3, 1])'  # proved, by the ordering given
+remez prove 'hechrachi(חסד) = 73'                             # refused: the left side is 72
+remez prove 'vowels(word(pointed_torah("Genesis 1:1"), 1)) = [sheva, tsere, none, hiriq, none, none]'
+remez check theorems/                                         # the Ramak's chart and more, as 58 checked theorems
 ```
 
 Search:
 
 ```bash
-kabbalah solve 'hechrachi(?x) = 248 and occurs(?x, torah("Torah"))'   # which words? 20 of them
-kabbalah solve '?f(יהוה) = מצפץ'                                      # which move? atbash
-kabbalah link ענג נגע                                                 # how are these two connected?
-kabbalah link ענג גבורה --max-shared 50                               # …keeping only the rarer connections
+remez solve 'hechrachi(?x) = 248 and occurs(?x, torah("Torah"))'   # which words? 20 of them
+remez solve '?f(יהוה) = מצפץ'                                      # which move? atbash
+remez link ענג נגע                                                 # how are these two connected?
+remez link ענג גבורה --max-shared 50                               # …keeping only the rarer connections
 ```
 
 ## How it works
@@ -130,7 +135,7 @@ values rests on nothing else. A claim that spells out letter names rests on
 how they are spelled, and the kernel reports it:
 
 ```
-$ kabbalah prove 'shemi(יהוה) = hechrachi(אדם)'
+$ remez prove 'shemi(יהוה) = hechrachi(אדם)'
 ✓ claim
     shemi(יהוה) = hechrachi(אדם)
     ← evaluated: 45 = 45
@@ -144,7 +149,7 @@ Add `--readable` and the same result is retold in plain English, for readers
 who do not know the notation:
 
 ```
-$ kabbalah prove 'hechrachi(atbash(ענג)) = hechrachi(גבורה)' --readable
+$ remez prove 'hechrachi(atbash(ענג)) = hechrachi(גבורה)' --readable
 The claim is that the ordinary value of ענג under Atbash equals the ordinary value of גבורה.
 
 The left side:
@@ -178,7 +183,7 @@ found: a word, a number, a setting, even the function itself. The prover fills
 the blanks and returns a complete theorem with its proof.
 
 ```
-$ kabbalah solve 'hechrachi(?x) = 248 and occurs(?x, torah("Torah"))'
+$ remez solve 'hechrachi(?x) = 248 and occurs(?x, torah("Torah"))'
 1. ?x = אברהם
    hechrachi(אברהם) = 248 and occurs(אברהם, torah("Torah"))
    by split(decide, witness(5177, decide))
@@ -189,14 +194,14 @@ It works backwards where an operation can be undone (`atbash(?x) = מצפץ`),
 looks answers up in a table where it cannot (`hechrachi(?x) = 248`), and tries
 each possibility where there are few (`wheel(אב, offset=?k) = תש`).
 
-**8. A link is a chain of moves, with a cost and a base rate.** `kabbalah link`
+**8. A link is a chain of moves, with a cost and a base rate.** `remez link`
 applies every move to the first text, to a small depth, and reports each way
 the result matches the second. With this many moves almost any two words are
 connected somehow, so every link says how cheap it is and how many other words
 stand in the same relation:
 
 ```
-$ kabbalah link ענג גבורה --max-shared 50
+$ remez link ענג גבורה --max-shared 50
 1. cost 5   hechrachi(atbash(ענג)) = hechrachi(גבורה)
    atbash; then the same value under hechrachi
    shared by 34 of 12,829 words
@@ -216,35 +221,35 @@ It proves nothing: its notes and conclusion are free text that nothing checks.
 ### Follow one command through the code
 
 ```bash
-kabbalah run temurah_atbash --ref "Genesis 1:1"
+remez run temurah_atbash --ref "Genesis 1:1"
 ```
 
 | Step | Where | What happens |
 |---|---|---|
-| 1 | [cli.py](src/kabbalah/cli.py) `cmd_run` | Reads the arguments and finds the active session, if any |
-| 2 | [runner.py](src/kabbalah/runner.py) `resolve_input` | Decides where the text comes from: here, a reference |
-| 3 | [corpus.py](src/kabbalah/corpus.py) `Torah.select` | Parses `Genesis 1:1`, reads the verse, strips it to consonants, returns a passage |
-| 4 | [registry.py](src/kabbalah/registry.py) `call` | Finds `temurah_atbash` in the catalogue, checks the parameters, fills in defaults |
-| 5 | [temurah.py](src/kabbalah/temurah.py) | Builds the letter table from the Atbash rows in [alphabets.json](src/kabbalah/data/alphabets.json) and maps every word |
-| 6 | [registry.py](src/kabbalah/registry.py) `Result` | Wraps the new passage with a summary and a hash |
-| 7 | [session.py](src/kabbalah/session.py) `Session.run` | If a session is active: stores the output and appends a log entry |
-| 8 | [cli.py](src/kabbalah/cli.py) `show` | Prints `שגתבמא שגת …` |
+| 1 | [cli.py](src/remez/cli.py) `cmd_run` | Reads the arguments and finds the active session, if any |
+| 2 | [runner.py](src/remez/runner.py) `resolve_input` | Decides where the text comes from: here, a reference |
+| 3 | [corpus.py](src/remez/corpus.py) `Torah.select` | Parses `Genesis 1:1`, reads the verse, strips it to consonants, returns a passage |
+| 4 | [registry.py](src/remez/registry.py) `call` | Finds `temurah_atbash` in the catalogue, checks the parameters, fills in defaults |
+| 5 | [temurah.py](src/remez/temurah.py) | Builds the letter table from the Atbash rows in [alphabets.json](src/remez/data/alphabets.json) and maps every word |
+| 6 | [registry.py](src/remez/registry.py) `Result` | Wraps the new passage with a summary and a hash |
+| 7 | [session.py](src/remez/session.py) `Session.run` | If a session is active: stores the output and appends a log entry |
+| 8 | [cli.py](src/remez/cli.py) `show` | Prints `שגתבמא שגת …` |
 
 ### Follow one claim through the code
 
 ```bash
-kabbalah prove 'permutation(ענג, נגע)' --by 'witness([2, 3, 1])'
+remez prove 'permutation(ענג, נגע)' --by 'witness([2, 3, 1])'
 ```
 
 | Step | Where | What happens |
 |---|---|---|
-| 1 | [language.py](src/kabbalah/language.py) | Reads the claim and the proof into the kernel's data. This is outside the kernel |
-| 2 | [kernel/checker.py](src/kabbalah/kernel/checker.py) `check` | Unfolds `permutation` to its definition: *there is an ordering that turns one into the other* |
-| 3 | [kernel/checker.py](src/kabbalah/kernel/checker.py) `check` | The proof is a witness and the claim begins `exists`, so the rule fits. Confirms 2, 3, 1 is an ordering of three positions |
-| 4 | [kernel/definitions.py](src/kabbalah/kernel/definitions.py) `rearrange` | Applies the ordering to ענג by the kernel's own definition, giving נגע |
-| 5 | [kernel/checker.py](src/kabbalah/kernel/checker.py) `decide` | Compares the two sides: נגע = נגע |
-| 6 | [kernel/checker.py](src/kabbalah/kernel/checker.py) `Certificate` | Records the outcome, the explanation, and what the result rests on |
-| 7 | [proving.py](src/kabbalah/proving.py) `describe` | Prints the report |
+| 1 | [language.py](src/remez/language.py) | Reads the claim and the proof into the kernel's data. This is outside the kernel |
+| 2 | [kernel/checker.py](src/remez/kernel/checker.py) `check` | Unfolds `permutation` to its definition: *there is an ordering that turns one into the other* |
+| 3 | [kernel/checker.py](src/remez/kernel/checker.py) `check` | The proof is a witness and the claim begins `exists`, so the rule fits. Confirms 2, 3, 1 is an ordering of three positions |
+| 4 | [kernel/definitions.py](src/remez/kernel/definitions.py) `rearrange` | Applies the ordering to ענג by the kernel's own definition, giving נגע |
+| 5 | [kernel/checker.py](src/remez/kernel/checker.py) `decide` | Compares the two sides: נגע = נגע |
+| 6 | [kernel/checker.py](src/remez/kernel/checker.py) `Certificate` | Records the outcome, the explanation, and what the result rests on |
+| 7 | [proving.py](src/remez/proving.py) `describe` | Prints the report |
 
 ## Where to go next
 
@@ -259,7 +264,7 @@ kabbalah prove 'permutation(ענג, נגע)' --by 'witness([2, 3, 1])'
 | See which tool performs which of the Ramak's moves | [docs/tools.md](docs/tools.md) |
 | Know what was decided where the source is silent | [docs/choices.md](docs/choices.md) |
 | Understand sessions and what `verify` checks | [docs/sessions.md](docs/sessions.md) |
-| Know which edition of the Torah this is, and its letter counts | [SOURCE.md](src/kabbalah/data/torah/SOURCE.md) |
+| Know which edition of the Torah this is, and its letter counts | [SOURCE.md](src/remez/data/torah/SOURCE.md) |
 | See exploring and proving used together | [examples/pilot.py](examples/pilot.py), and the notebook it wrote in [examples/sessions/](examples/sessions/) |
 | See a long sequence kept in a file | [examples/recipe.json](examples/recipe.json) |
 
@@ -269,33 +274,33 @@ The foundation, which everything rests on:
 
 | File | What it holds |
 |---|---|
-| [hebrew.py](src/kabbalah/hebrew.py) | The alphabet, final forms, ordinary letter values |
-| [text.py](src/kabbalah/text.py) | `Passage`: lines of words with references |
-| [corpus.py](src/kabbalah/corpus.py) | Loading the Torah; the reference grammar |
-| [data/](src/kabbalah/data/) | The Torah, one verse per line; the alphabet tables; the spellings of letter names and number words; the vowel signs |
+| [hebrew.py](src/remez/hebrew.py) | The alphabet, final forms, ordinary letter values |
+| [text.py](src/remez/text.py) | `Passage`: lines of words with references |
+| [corpus.py](src/remez/corpus.py) | Loading the Torah; the reference grammar |
+| [data/](src/remez/data/) | The Torah, one verse per line; the alphabet tables; the spellings of letter names and number words; the vowel signs |
 
 The kernel, which decides what is proved. It uses only the foundation:
 
 | File | What it holds |
 |---|---|
-| [kernel/terms.py](src/kabbalah/kernel/terms.py) | The language of claims and proofs, as data |
-| [kernel/definitions.py](src/kabbalah/kernel/definitions.py) | What each operation *is*. The mathematical content |
-| [kernel/checker.py](src/kabbalah/kernel/checker.py) | Evaluating claims, the four proof rules, recording what a result rests on |
+| [kernel/terms.py](src/remez/kernel/terms.py) | The language of claims and proofs, as data |
+| [kernel/definitions.py](src/remez/kernel/definitions.py) | What each operation *is*. The mathematical content |
+| [kernel/checker.py](src/remez/kernel/checker.py) | Evaluating claims, the four proof rules, recording what a result rests on |
 
 Everything else, none of which the kernel depends on:
 
 | File | What it holds |
 |---|---|
-| [registry.py](src/kabbalah/registry.py) | The tool catalogue: `@tool`, parameter checking, `call`, `Result` |
-| [notarikon.py](src/kabbalah/notarikon.py) | The shortest tool family; read it to see what a tool looks like |
-| [temurah.py](src/kabbalah/temurah.py), [tzeruf.py](src/kabbalah/tzeruf.py), [gematria.py](src/kabbalah/gematria.py) | The other families: substitution, permutation, the nine reckonings |
-| [runner.py](src/kabbalah/runner.py) | Running one tool or a sequence |
-| [session.py](src/kabbalah/session.py) | The notebook: append, hash chain, lineage, verify, report |
-| [language.py](src/kabbalah/language.py) | Reading claims, proofs and goals written as text |
-| [prover/](src/kabbalah/prover/) | Searching for proofs: witnesses, holes, chains of moves. Uses the kernel; the kernel does not use it |
-| [proving.py](src/kabbalah/proving.py) | Stating a claim, calling the kernel, formatting the report |
-| [narration.py](src/kabbalah/narration.py) | Retelling a checked theorem in plain English (`--readable`) |
-| [cli.py](src/kabbalah/cli.py), [agent.py](src/kabbalah/agent.py) | The two outer faces: the command line, and tool definitions for a model |
+| [registry.py](src/remez/registry.py) | The tool catalogue: `@tool`, parameter checking, `call`, `Result` |
+| [notarikon.py](src/remez/notarikon.py) | The shortest tool family; read it to see what a tool looks like |
+| [temurah.py](src/remez/temurah.py), [tzeruf.py](src/remez/tzeruf.py), [gematria.py](src/remez/gematria.py) | The other families: substitution, permutation, the nine reckonings |
+| [runner.py](src/remez/runner.py) | Running one tool or a sequence |
+| [session.py](src/remez/session.py) | The notebook: append, hash chain, lineage, verify, report |
+| [language.py](src/remez/language.py) | Reading claims, proofs and goals written as text |
+| [prover/](src/remez/prover/) | Searching for proofs: witnesses, holes, chains of moves. Uses the kernel; the kernel does not use it |
+| [proving.py](src/remez/proving.py) | Stating a claim, calling the kernel, formatting the report |
+| [narration.py](src/remez/narration.py) | Retelling a checked theorem in plain English (`--readable`) |
+| [cli.py](src/remez/cli.py), [agent.py](src/remez/agent.py) | The two outer faces: the command line, and tool definitions for a model |
 
 A good reading order: `hebrew.py`, then `kernel/terms.py`, `kernel/definitions.py`
 and `kernel/checker.py` for the formal side; or `hebrew.py`, `text.py`,
@@ -309,12 +314,12 @@ text, the sessions, the kernel and the prover.
 ## Exploring with the tools
 
 A tool takes its text from `--ref`, `--text` or `--from STEP`, and its
-parameters as `name=value`. `kabbalah describe NAME` shows what a tool accepts.
+parameters as `name=value`. `remez describe NAME` shows what a tool accepts.
 
 ```bash
-kabbalah run gematria_hechrachi --ref "Genesis 1:1" scope=word
-kabbalah run notarikon_verse_initials --ref Genesis
-kabbalah run dilug_letters --ref Genesis start=6 step=50 count=4
+remez run gematria_hechrachi --ref "Genesis 1:1" scope=word
+remez run notarikon_verse_initials --ref Genesis
+remez run dilug_letters --ref Genesis start=6 step=50 count=4
 ```
 
 References can be a verse (`Genesis 1:1`), a range (`Exodus 14:19-21`,
@@ -327,9 +332,9 @@ JSON file, where each step can carry a note for the log. The whole sequence is
 checked before any of it runs.
 
 ```bash
-kabbalah pipe --ref "Genesis 1:1-5" temurah_albam notarikon_initials "gematria_hechrachi scope=verse"
-kabbalah pipe --file examples/recipe.json
-kabbalah pipe --file examples/recipe.json --ref "Deuteronomy 6:4-9"
+remez pipe --ref "Genesis 1:1-5" temurah_albam notarikon_initials "gematria_hechrachi scope=verse"
+remez pipe --file examples/recipe.json
+remez pipe --file examples/recipe.json --ref "Deuteronomy 6:4-9"
 ```
 
 Long results are shortened on screen: `--limit 0` prints everything, `--out FILE`
@@ -340,11 +345,11 @@ saves the complete output, `--json` prints it as JSON.
 Claims go in a file, one theorem after another, or straight on the command line.
 
 ```bash
-kabbalah check theorems/chart.kab --explain    # every theorem, with how it was established
-kabbalah check theorems/chart.kab --readable   # the same, told in plain English
-kabbalah prove 'exists k in 0..21, wheel(אב, offset=k) = תש' --by 'witness(21)'
-kabbalah eval 'hechrachi(atbash(נגע))'         # 216, and what that value rests on
-kabbalah definitions                           # every function a claim may mention
+remez check theorems/chart.kab --explain    # every theorem, with how it was established
+remez check theorems/chart.kab --readable   # the same, told in plain English
+remez prove 'exists k in 0..21, wheel(אב, offset=k) = תש' --by 'witness(21)'
+remez eval 'hechrachi(atbash(נגע))'         # 216, and what that value rests on
+remez definitions                           # every function a claim may mention
 ```
 
 The functions have the tools' names without the family prefix: `atbash`,
@@ -389,12 +394,12 @@ full notation, the trust boundary and the certificate format are in
 ## Searching for proofs
 
 ```bash
-kabbalah solve 'permutation(אבגדהוזחטי, יטחזוהדגבא)'      # a complete claim: the witness is found for you
-kabbalah solve 'atbash(?x) = מצפץ'                        # a word, by running the move backwards
-kabbalah solve 'skip(torah("Genesis"), start=?s, step=?d, count=4) = תורה'   # where, and at what interval?
-kabbalah solve '?g(?f(ענג)) = 216'                        # which two moves give this number?
-kabbalah link אברהם במדבר --out found.kab                 # save what is found as a theorem file
-kabbalah check found.kab                                  # …which the kernel verifies on its own
+remez solve 'permutation(אבגדהוזחטי, יטחזוהדגבא)'      # a complete claim: the witness is found for you
+remez solve 'atbash(?x) = מצפץ'                        # a word, by running the move backwards
+remez solve 'skip(torah("Genesis"), start=?s, step=?d, count=4) = תורה'   # where, and at what interval?
+remez solve '?g(?f(ענג)) = 216'                        # which two moves give this number?
+remez link אברהם במדבר --out found.kab                 # save what is found as a theorem file
+remez check found.kab                                  # …which the kernel verifies on its own
 ```
 
 A link's **cost** follows the Ramak's ranking: the same letters in another
@@ -408,13 +413,13 @@ cost table and the limits are in [docs/prover.md](docs/prover.md).
 ## Keeping a notebook: sessions
 
 ```bash
-kabbalah session new "Name of 72" --purpose "Derive the triplets from Exodus 14:19-21"
-kabbalah run temurah_shem_72 --note "three verses of 72 letters; the middle one read backward"
-kabbalah run gematria_hechrachi --from 1 scope=word
-kabbalah session finalize --step 1 --conclusion "The 72 triplets."
-kabbalah session show        # the log, step by step
-kabbalah session verify      # check the chain and re-run every step
-kabbalah session report      # the session as a Markdown document
+remez session new "Name of 72" --purpose "Derive the triplets from Exodus 14:19-21"
+remez run temurah_shem_72 --note "three verses of 72 letters; the middle one read backward"
+remez run gematria_hechrachi --from 1 scope=word
+remez session finalize --step 1 --conclusion "The 72 triplets."
+remez session show        # the log, step by step
+remez session verify      # check the chain and re-run every step
+remez session report      # the session as a Markdown document
 ```
 
 A session is for drafts and explorations that do not attempt a formal claim.
@@ -430,24 +435,24 @@ worth asserting, state it as a theorem. Details are in
 ## From Python, and from an agent
 
 ```python
-import kabbalah
+import remez
 
-kabbalah.run("temurah_atbash", text="יהוה").passage.text      # 'מצפץ'
-kabbalah.pipeline(["temurah_atbash", ("gematria_hechrachi", {"scope": "word"})], ref="Exodus 3:14")
+remez.run("temurah_atbash", text="יהוה").passage.text      # 'מצפץ'
+remez.pipeline(["temurah_atbash", ("gematria_hechrachi", {"scope": "word"})], ref="Exodus 3:14")
 
-certificate = kabbalah.prove("permutation(ענג, נגע)", by="witness([2, 3, 1])")
+certificate = remez.prove("permutation(ענג, נגע)", by="witness([2, 3, 1])")
 certificate.proved, certificate.assumptions                   # (True, [])
-kabbalah.check_file("theorems/chart.kab")                     # a list of certificates
+remez.check_file("theorems/chart.kab")                     # a list of certificates
 
-kabbalah.solve("atbash(?x) = מצפץ").found[0].filled           # {'?x': 'יהוה'}
-kabbalah.link("ענג", "נגע").found[0].statement                # 'permutation(ענג, נגע)'
+remez.solve("atbash(?x) = מצפץ").found[0].filled           # {'?x': 'יהוה'}
+remez.link("ענג", "נגע").found[0].statement                # 'permutation(ענג, נגע)'
 ```
 
 For a language-model agent, every tool has a typed definition, generated from
 the catalogue, in the shape the Claude Messages API takes as `tools`.
 
 ```python
-from kabbalah import Session, agent
+from remez import Session, agent
 
 tools = agent.tool_definitions()          # name, description, input_schema for each tool
 session = Session.create("…", actor="agent:claude")
@@ -459,11 +464,11 @@ tools (`kernel_prove`, `kernel_evaluate`, `kernel_vocabulary`) for formal
 claims; two prover tools (`prover_solve`, `prover_link`) for searching; and
 four session tools for keeping its notebook. `handle` returns JSON,
 and errors come back as `{"error": …}` so the model can correct itself. From a
-shell, `kabbalah tools --schema` prints the definitions and
-`kabbalah call TOOL '{"ref": "Genesis 1:1"}'` runs one call with JSON in and out.
+shell, `remez tools --schema` prints the definitions and
+`remez call TOOL '{"ref": "Genesis 1:1"}'` runs one call with JSON in and out.
 
 Another program that searches for proofs needs only the kernel: it can write
-the claim notation or build the kernel's data directly, and `kabbalah
+the claim notation or build the kernel's data directly, and `remez
 definitions --json` gives it the full vocabulary. See
 [docs/proofs.md](docs/proofs.md#from-python-and-for-programs-that-write-proofs).
 
@@ -504,26 +509,26 @@ def initials_tool(passage: Passage, per: str, final_forms: bool) -> Passage:
     return _gather(passage, lambda word: word[0], per, final_forms)
 ```
 
-It then appears in `kabbalah tools`, in the agent definitions and in session
+It then appears in `remez tools`, in the agent definitions and in session
 logs with no other change.
 
 **Add an operation to the kernel.** Define it in
-[kernel/definitions.py](src/kabbalah/kernel/definitions.py) with `@define`,
+[kernel/definitions.py](src/remez/kernel/definitions.py) with `@define`,
 directly from letters and positions, and call `ctx.rests_on(...)` for any
 choice it embodies. Keep it independent of the tool, and add a test that the
 two agree. This is the one place where a mistake can make a false claim pass,
 so it deserves the most care.
 
 **Add a move to the prover.** Add it to the lists in
-[prover/moves.py](src/kabbalah/prover/moves.py) with a family and a cost. A
+[prover/moves.py](src/remez/prover/moves.py) with a family and a cost. A
 mistake there can make the prover miss a proof, never accept a false one.
 
 **Add a substitution alphabet.** Add its rows to
-[alphabets.json](src/kabbalah/data/alphabets.json). It becomes a
+[alphabets.json](src/remez/data/alphabets.json). It becomes a
 `temurah_<name>` tool and a kernel function of the same name.
 
 **Use another edition of the Torah.** Write its verses in the three-column
-format described in [SOURCE.md](src/kabbalah/data/torah/SOURCE.md). Sessions
+format described in [SOURCE.md](src/remez/data/torah/SOURCE.md). Sessions
 and theorems both record the checksums of the text they used.
 
 **Run the tests.**

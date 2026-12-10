@@ -3,8 +3,8 @@ requires = ["setuptools>=64"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "computational-kabbalah"
-version = "0.3.0"
+name = "remez"
+version = "0.4.0"
 description = "The Hebrew Torah, the Ramak's letter operations as callable tools, and a small kernel that checks formal claims about them."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -14,13 +14,13 @@ dependencies = []
 dev = ["pytest"]
 
 [project.scripts]
-kabbalah = "kabbalah.cli:main"
+remez = "remez.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-kabbalah = ["data/*.json", "data/torah/*"]
+remez = ["data/*.json", "data/torah/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

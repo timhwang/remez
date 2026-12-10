@@ -13,7 +13,7 @@ affected its result, marked `(default)` or `(stated)`; see
 - **The text is the Leningrad Codex**, with 304,850 letters against the 304,805
   usually counted in a scroll, and 5,853 verses against 5,845. Operations that
   count letters over long distances land differently than in a scroll-based
-  edition. See [SOURCE.md](../src/kabbalah/data/torah/SOURCE.md).
+  edition. See [SOURCE.md](../src/remez/data/torah/SOURCE.md).
 - **The written form (ketiv) is used** wherever the tradition reads a word
   differently from how it is written.
 - **Words joined by a maqaf are separate words**, which matters to notarikon.

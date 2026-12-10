@@ -1,7 +1,7 @@
 """Reading claims and proofs written as text.
 
 This is a front end, not part of the kernel: it turns what a person or a
-program wrote into the kernel's data (:mod:`kabbalah.kernel.terms`).  The
+program wrote into the kernel's data (:mod:`remez.kernel.terms`).  The
 kernel then writes the claim back in its own canonical spelling, so a reader
 can confirm that what was checked is what was meant.
 
@@ -35,7 +35,7 @@ Proofs
     A theorem with no ``by`` is proved by ``decide``.
 
 Goals
-    A goal for the prover (``kabbalah solve``) is a proposition with holes: ``?x`` where a
+    A goal for the prover (``remez solve``) is a proposition with holes: ``?x`` where a
     value, a setting or a function belongs.  ``hechrachi(?x) = 248``, ``wheel(אב, offset=?k) = תש``,
     ``?f(ענג) = נגע``.  Holes are not part of the language the kernel checks.
 """
@@ -298,7 +298,7 @@ class Parser:
             return Reference(" ".join(inside.split()), pointed=form == "pointed_torah")
         if token.kind == "hole" and not self.holes:
             raise ParseError(f"{token.text} is a hole. A claim to be checked must be complete; "
-                             "holes are for 'kabbalah solve', which fills them in", token.line)
+                             "holes are for 'remez solve', which fills them in", token.line)
         if token.kind == "hole" or (token.kind == "word" and token.text not in _RESERVED):
             self.at += 1
             if self.take("("):

@@ -3,9 +3,9 @@ import hashlib
 
 import pytest
 
-import kabbalah
-from kabbalah import hebrew
-from kabbalah.corpus import ReferenceError_, torah
+import remez
+from remez import hebrew
+from remez.corpus import ReferenceError_, torah
 
 
 def test_the_whole_torah_is_present():
@@ -53,18 +53,18 @@ def test_bad_references_are_refused(reference):
 
 def test_tools_run_on_the_entire_torah():
     whole = torah().select("Torah")
-    assert kabbalah.run("temurah_atbash", passage=whole).passage.counts() == whole.counts()
-    per_word = kabbalah.run("gematria_hechrachi", passage=whole, scope="word").data["results"]
-    total = kabbalah.run("gematria_hechrachi", passage=whole).data["results"][0]["value"]
+    assert remez.run("temurah_atbash", passage=whole).passage.counts() == whole.counts()
+    per_word = remez.run("gematria_hechrachi", passage=whole, scope="word").data["results"]
+    total = remez.run("gematria_hechrachi", passage=whole).data["results"][0]["value"]
     assert len(per_word) == 79982 and sum(r["value"] for r in per_word) == total
-    assert len(kabbalah.run("notarikon_verse_initials", passage=whole).passage.letters) == 5853
+    assert len(remez.run("notarikon_verse_initials", passage=whole).passage.letters) == 5853
 
 
 def test_a_sequence_of_tools():
-    results = kabbalah.pipeline(["temurah_atbash", "notarikon_initials", ("gematria_hechrachi", {"scope": "verse"})],
+    results = remez.pipeline(["temurah_atbash", "notarikon_initials", ("gematria_hechrachi", {"scope": "verse"})],
                                 ref="Genesis 1:1-3")
     assert [r.kind for r in results] == ["text", "text", "data"]
     assert results[1].passage.lines[0].ref == "Genesis 1:1"
     assert len(results[2].data["results"]) == 3
-    with pytest.raises(kabbalah.ToolError):
-        kabbalah.pipeline(["gematria_hechrachi", "temurah_atbash"], ref="Genesis 1:1")
+    with pytest.raises(remez.ToolError):
+        remez.pipeline(["gematria_hechrachi", "temurah_atbash"], ref="Genesis 1:1")
