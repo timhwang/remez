@@ -172,8 +172,8 @@ small and separate so that it can be read.
 | [data/](../src/kabbalah/data/) | The Torah, the alphabet tables, the spellings, the vowel signs |
 
 That is about 1,900 lines including comments. Everything else is **not**
-trusted: the 52 tools, the sessions, the command line, the agent interface, and
-the parser. If a tool has a bug, the worst that happens is that it suggests a
+trusted: the 52 tools, the prover, the sessions, the command line, the agent
+interface, and the parser. If a tool has a bug, the worst that happens is that it suggests a
 claim the kernel then refuses.
 
 Three things keep this honest:
@@ -234,7 +234,10 @@ kabbalah.evaluate("hechrachi(atbash(נגע))")      # (216, [what it rests on])
 kabbalah.proving.vocabulary()                    # every function, setting, named claim and proof rule
 ```
 
-A program that searches for proofs has two ways in. It can write the text
+This repository has its own search program, the prover ([prover.md](prover.md)),
+which finds witnesses, fills holes in a goal, and looks for chains of moves. It
+uses nothing but what is described here. Any other program that searches for
+proofs has the same two ways in. It can write the text
 notation above. Or it can build the kernel's data directly and skip the parser:
 
 ```python

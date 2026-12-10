@@ -1,7 +1,8 @@
 # Computational Kabbalah
 
 The Hebrew Torah, the letter operations of R. Moshe Cordovero (the Ramak) as
-tools, and a small kernel that checks formal claims about them.
+tools, a small kernel that checks formal claims about them, and a prover that
+searches for proofs.
 
 In *Pardes Rimmonim*, Gate 30 (שער הצירוף), the Ramak sorts the mechanical ways
 of working on Hebrew letters into families:
@@ -13,17 +14,18 @@ of working on Hebrew letters into families:
 | **Gematria** גימטריא | A spelling becomes a number, by nine reckonings | חסד → 72 |
 | **Notarikon and skips** נוטריקון ודילוג | Letters are picked out by position | אל מלך נאמן → אמן |
 
-This repository lets you do three things with them:
+This repository lets you do four things with them:
 
 | | What it is for | How |
 |---|---|---|
 | **Explore** | Run the moves, alone or in sequence, on the whole Torah or any part | 52 tools: `kabbalah run`, `kabbalah pipe` |
 | **Prove** | State that something is true and have it checked | A claim language and a kernel: `kabbalah prove`, `kabbalah check` |
+| **Search** | Find what makes a claim true, or what connects two texts | A prover: `kabbalah solve`, `kabbalah link` |
 | **Keep notes** | Record an exploration so it can be traced and repeated | Sessions: `kabbalah session` |
 
-The line between the first two matters. The tools are for finding things and
-nothing they report is taken as established. A result counts as proved only
-when it has been stated as a claim and the kernel has checked it. The code
+One line runs through all of it. The tools and the prover are for finding
+things, and nothing they report is taken as established. A result counts as
+proved only when it has been stated as a claim and the kernel has checked it. The code
 computes letter operations; what an operation means is the Ramak's exposition,
 and stays outside the code.
 
@@ -57,6 +59,15 @@ kabbalah prove 'permutation(ענג, נגע)' --by 'witness([2, 3, 1])'  # proved
 kabbalah prove 'hechrachi(חסד) = 73'                             # refused: the left side is 72
 kabbalah prove 'vowels(word(pointed_torah("Genesis 1:1"), 1)) = [sheva, tsere, none, hiriq, none, none]'
 kabbalah check theorems/                                         # the Ramak's chart and more, as 58 checked theorems
+```
+
+Search:
+
+```bash
+kabbalah solve 'hechrachi(?x) = 248 and occurs(?x, torah("Torah"))'   # which words? 20 of them
+kabbalah solve '?f(יהוה) = מצפץ'                                      # which move? atbash
+kabbalah link ענג נגע                                                 # how are these two connected?
+kabbalah link ענג גבורה --max-shared 50                               # …keeping only the rarer connections
 ```
 
 ## How it works
@@ -143,9 +154,44 @@ flowchart LR
     S -. "suggest" .-> E
 ```
 
+### Searching
+
+**7. A goal is a claim with blanks.** Write `?x` where something is to be
+found: a word, a number, a setting, even the function itself. The prover fills
+the blanks and returns a complete theorem with its proof.
+
+```
+$ kabbalah solve 'hechrachi(?x) = 248 and occurs(?x, torah("Torah"))'
+1. ?x = אברהם
+   hechrachi(אברהם) = 248 and occurs(אברהם, torah("Torah"))
+   by split(decide, witness(5177, decide))
+   אברהם: 116 occurrences, first at Genesis 17:5 word 9
+```
+
+It works backwards where an operation can be undone (`atbash(?x) = מצפץ`),
+looks answers up in a table where it cannot (`hechrachi(?x) = 248`), and tries
+each possibility where there are few (`wheel(אב, offset=?k) = תש`).
+
+**8. A link is a chain of moves, with a cost and a base rate.** `kabbalah link`
+applies every move to the first text, to a small depth, and reports each way
+the result matches the second. With this many moves almost any two words are
+connected somehow, so every link says how cheap it is and how many other words
+stand in the same relation:
+
+```
+$ kabbalah link ענג גבורה --max-shared 50
+1. cost 5   hechrachi(atbash(ענג)) = hechrachi(גבורה)
+   atbash; then the same value under hechrachi
+   shared by 34 of 12,829 words
+```
+
+**9. The prover is not trusted.** Everything it returns has already been
+checked by the kernel, and a result the kernel refuses is never shown. If the
+prover has a bug, it misses a proof or wastes time; it cannot pass a false one.
+
 ### Keeping notes
 
-**7. A session is a notebook.** Run inside a session, every tool step is logged
+**10. A session is a notebook.** Run inside a session, every tool step is logged
 with its input, parameters and a hash of its output, so an exploration can be
 traced back to the source text and replayed. A session records what was run.
 It proves nothing: its notes and conclusion are free text that nothing checks.
@@ -188,6 +234,7 @@ kabbalah prove 'permutation(ענג, נגע)' --by 'witness([2, 3, 1])'
 | If you want to… | Go to |
 |---|---|
 | Write claims and proofs, or understand what the kernel trusts | [docs/proofs.md](docs/proofs.md) |
+| Search for proofs: holes, links, costs and base rates | [docs/prover.md](docs/prover.md) |
 | Make claims about vowels, and see how signs map to names | [docs/vowels.md](docs/vowels.md) |
 | Read the Ramak's chart as checked theorems | [theorems/chart.kab](theorems/chart.kab) |
 | See claims that range over the whole Torah | [theorems/torah.kab](theorems/torah.kab) |
@@ -226,7 +273,8 @@ Everything else, none of which the kernel depends on:
 | [temurah.py](src/kabbalah/temurah.py), [tzeruf.py](src/kabbalah/tzeruf.py), [gematria.py](src/kabbalah/gematria.py) | The other families: substitution, permutation, the nine reckonings |
 | [runner.py](src/kabbalah/runner.py) | Running one tool or a sequence |
 | [session.py](src/kabbalah/session.py) | The notebook: append, hash chain, lineage, verify, report |
-| [language.py](src/kabbalah/language.py) | Reading claims and proofs written as text |
+| [language.py](src/kabbalah/language.py) | Reading claims, proofs and goals written as text |
+| [prover/](src/kabbalah/prover/) | Searching for proofs: witnesses, holes, chains of moves. Uses the kernel; the kernel does not use it |
 | [proving.py](src/kabbalah/proving.py) | Stating a claim, calling the kernel, formatting the report |
 | [cli.py](src/kabbalah/cli.py), [agent.py](src/kabbalah/agent.py) | The two outer faces: the command line, and tool definitions for a model |
 
@@ -237,7 +285,7 @@ and `kernel/checker.py` for the formal side; or `hebrew.py`, `text.py`,
 Outside the package: [theorems/](theorems/) holds the checked theorem files,
 [scripts/build_corpus.py](scripts/build_corpus.py) rebuilds the Torah files
 from the source edition, and [tests/](tests/) covers the chart's examples, the
-text, the sessions and the kernel.
+text, the sessions, the kernel and the prover.
 
 ## Exploring with the tools
 
@@ -318,6 +366,25 @@ nothing can point at an absence, so the kernel looks at all 79,982 words. The
 full notation, the trust boundary and the certificate format are in
 [docs/proofs.md](docs/proofs.md).
 
+## Searching for proofs
+
+```bash
+kabbalah solve 'permutation(אבגדהוזחטי, יטחזוהדגבא)'      # a complete claim: the witness is found for you
+kabbalah solve 'atbash(?x) = מצפץ'                        # a word, by running the move backwards
+kabbalah solve 'skip(torah("Genesis"), start=?s, step=?d, count=4) = תורה'   # where, and at what interval?
+kabbalah solve '?g(?f(ענג)) = 216'                        # which two moves give this number?
+kabbalah link אברהם במדבר --out found.kab                 # save what is found as a theorem file
+kabbalah check found.kab                                  # …which the kernel verifies on its own
+```
+
+A link's **cost** follows the Ramak's ranking: the same letters in another
+order is cheapest, a substitution next, an equal number last, and every setting
+that had to be chosen adds one. Its **base rate** is how many of the Torah's
+12,829 distinct words stand in the same relation; anything shared by more than
+1% of them is marked common. `--depth`, `--families` and `--max-shared` narrow
+a search. Finding nothing is not a proof that nothing exists. The details, the
+cost table and the limits are in [docs/prover.md](docs/prover.md).
+
 ## Keeping a notebook: sessions
 
 ```bash
@@ -351,6 +418,9 @@ kabbalah.pipeline(["temurah_atbash", ("gematria_hechrachi", {"scope": "word"})],
 certificate = kabbalah.prove("permutation(ענג, נגע)", by="witness([2, 3, 1])")
 certificate.proved, certificate.assumptions                   # (True, [])
 kabbalah.check_file("theorems/chart.kab")                     # a list of certificates
+
+kabbalah.solve("atbash(?x) = מצפץ").found[0].filled           # {'?x': 'יהוה'}
+kabbalah.link("ענג", "נגע").found[0].statement                # 'permutation(ענג, נגע)'
 ```
 
 For a language-model agent, every tool has a typed definition, generated from
@@ -364,16 +434,17 @@ session = Session.create("…", actor="agent:claude")
 result = agent.handle(tool_name, tool_input, session=session)   # once per tool call the model makes
 ```
 
-The agent gets three groups of tools: the 52 exploring tools, three kernel
+The agent gets four groups of tools: the 52 exploring tools; three kernel
 tools (`kernel_prove`, `kernel_evaluate`, `kernel_vocabulary`) for formal
-claims, and four session tools for keeping its notebook. `handle` returns JSON,
+claims; two prover tools (`prover_solve`, `prover_link`) for searching; and
+four session tools for keeping its notebook. `handle` returns JSON,
 and errors come back as `{"error": …}` so the model can correct itself. From a
 shell, `kabbalah tools --schema` prints the definitions and
 `kabbalah call TOOL '{"ref": "Genesis 1:1"}'` runs one call with JSON in and out.
 
-A program that searches for proofs needs only the kernel: it can write the
-claim notation or build the kernel's data directly, and `kabbalah definitions
---json` gives it the full vocabulary. See
+Another program that searches for proofs needs only the kernel: it can write
+the claim notation or build the kernel's data directly, and `kabbalah
+definitions --json` gives it the full vocabulary. See
 [docs/proofs.md](docs/proofs.md#from-python-and-for-programs-that-write-proofs).
 
 ## Before you trust a number
@@ -395,8 +466,10 @@ whenever it affects a theorem, and the full list is in
 
 A proved theorem is a *valid* one, not necessarily a significant one. With this
 many operations and settings, many pairs of words can be linked by some chain:
-242 words in the Torah share Abraham's value of 248. The kernel tells you that
-a claim holds and what it rests on. Whether it matters is a separate question.
+twenty different words in the Torah share Abraham's value of 248. The kernel
+tells you that a claim holds and what it rests on. The prover adds how cheap a
+link is and how many other words share it. Whether it matters is still a
+separate question.
 
 ## Extending it
 
@@ -421,6 +494,10 @@ choice it embodies. Keep it independent of the tool, and add a test that the
 two agree. This is the one place where a mistake can make a false claim pass,
 so it deserves the most care.
 
+**Add a move to the prover.** Add it to the lists in
+[prover/moves.py](src/kabbalah/prover/moves.py) with a family and a cost. A
+mistake there can make the prover miss a proof, never accept a false one.
+
 **Add a substitution alphabet.** Add its rows to
 [alphabets.json](src/kabbalah/data/alphabets.json). It becomes a
 `temurah_<name>` tool and a kernel function of the same name.
@@ -440,5 +517,6 @@ python3 -m pytest
 The taxonomy and its worked examples follow a chart of the letter operations in
 *Pardes Rimmonim*, Gate 30, chapters 1–8. The Hebrew text is the Unicode/XML
 Leningrad Codex (UXLC 2.6), from [Tanach.us](https://www.tanach.us). The design
-of the kernel follows proof assistants such as [Lean](https://lean-lang.org):
-a small trusted checker, with everything that finds proofs kept outside it.
+of the kernel and prover follows proof assistants such as
+[Lean](https://lean-lang.org): a small trusted checker, with everything that
+finds proofs kept outside it.

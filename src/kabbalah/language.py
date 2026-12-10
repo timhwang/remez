@@ -33,6 +33,11 @@ Propositions
 Proofs
     ``decide``  ``split(p, …)``  ``case(n, p)``  ``witness(term, p)``
     A theorem with no ``by`` is proved by ``decide``.
+
+Goals
+    A goal for the prover (``kabbalah solve``) is a proposition with holes: ``?x`` where a
+    value, a setting or a function belongs.  ``hechrachi(?x) = 248``, ``wheel(אב, offset=?k) = תש``,
+    ``?f(ענג) = נגע``.  Holes are not part of the language the kernel checks.
 """
 from __future__ import annotations
 
@@ -57,6 +62,7 @@ _TOKEN = re.compile(r"""
   | (?P<string>"[^"\n]*")
   | (?P<hebrew>[֑-״]+)
   | (?P<number>\d+)
+  | (?P<hole>\?[A-Za-z_][A-Za-z0-9_]*)
   | (?P<word>[A-Za-z_][A-Za-z0-9_]*)
   | (?P<mark>:=|\.\.|!=|<=|>=|[()\[\],:=<>+\-*])
   | (?P<sign>[∧∨¬∃∀≠≤≥])
@@ -110,10 +116,16 @@ def text_literal(source: str, line: int = 0) -> Text:
     return Text(lines)
 
 
+def is_hole(node) -> bool:
+    """A hole is a name beginning with ``?``: a blank for the prover to fill.  The kernel refuses them."""
+    return isinstance(node, Name) and node.name.startswith("?")
+
+
 class Parser:
-    def __init__(self, source: str) -> None:
+    def __init__(self, source: str, holes: bool = False) -> None:
         self.tokens = tokenize(source)
         self.at = 0
+        self.holes = holes  # only a goal for the prover may contain ?holes
 
     # -- token handling ---------------------------------------------------
     @property
@@ -284,7 +296,10 @@ class Parser:
             if form == "pointed":
                 return Pointed(inside)
             return Reference(" ".join(inside.split()), pointed=form == "pointed_torah")
-        if token.kind == "word" and token.text not in _RESERVED:
+        if token.kind == "hole" and not self.holes:
+            raise ParseError(f"{token.text} is a hole. A claim to be checked must be complete; "
+                             "holes are for 'kabbalah solve', which fills them in", token.line)
+        if token.kind == "hole" or (token.kind == "word" and token.text not in _RESERVED):
             self.at += 1
             if self.take("("):
                 args, options = self.arguments(settings=True)
@@ -362,3 +377,14 @@ def parse_proposition(source: str):
 def parse_proof(source: str):
     parser = Parser(source)
     return parser.finish(parser.proof())
+
+
+def parse_goal(source: str):
+    """A proposition that may contain holes (``?x``), for the prover."""
+    parser = Parser(source, holes=True)
+    return parser.finish(parser.proposition())
+
+
+def parse_goal_term(source: str):
+    parser = Parser(source, holes=True)
+    return parser.finish(parser.term())

@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from . import kernel, proving, registry
+from . import kernel, prover, proving, registry
 from .language import ParseError
 from .registry import FAMILIES, ToolError
 from .runner import run
@@ -84,6 +84,34 @@ KERNEL_TOOLS = [
 ]
 
 
+PROVER_TOOLS = [
+    {"name": "prover_solve",
+     "description": "Search for a proof. Give a goal: a claim that may contain holes, written ?x, where a value, a "
+                    "setting or a function belongs, e.g. 'hechrachi(?x) = 248 and occurs(?x, torah(\"Torah\"))', "
+                    "'wheel(אב, offset=?k) = תש', '?f(יהוה) = מצפץ'. The prover fills the holes and returns "
+                    "complete theorems with proofs, each already checked by the kernel. A goal with no holes is "
+                    "proved with its witnesses found for you. Word holes draw on the words of 'pool'.",
+     "input_schema": {"type": "object", "required": ["goal"], "properties": {
+         "goal": {"type": "string", "description": "The goal, with ?holes."},
+         "pool": {"type": "string", "description": "Torah reference whose words are candidates (default Torah)."},
+         "limit": {"type": "integer", "description": "Most results to return (default 10)."}}}},
+    {"name": "prover_link",
+     "description": "Find chains of moves that connect one text to another text or to a number. Returns theorems "
+                    "checked by the kernel, cheapest first, each with its cost and its base rate: how many words "
+                    "of the pool stand in the same relation. A link shared by many words is weak evidence; report "
+                    "the base rate with any link you cite.",
+     "input_schema": {"type": "object", "required": ["source", "target"], "properties": {
+         "source": {"type": "string", "description": "A Hebrew word, quoted words, or torah(\"…\")."},
+         "target": {"type": "string", "description": "A text, or a number."},
+         "depth": {"type": "integer", "description": "Most moves in a chain, 0–3 (default 2)."},
+         "families": {"type": "array", "items": {"type": "string", "enum": list(prover.FAMILIES)},
+                      "description": "Use only these families."},
+         "max_shared": {"type": "integer", "description": "Drop links whose relation more than this many words share."},
+         "pool": {"type": "string", "description": "Torah reference used for base rates (default Torah)."},
+         "limit": {"type": "integer", "description": "Most results to return (default 10)."}}}},
+]
+
+
 def tool_definitions(family: str | None = None, session_tools: bool = True, kernel_tools: bool = True) -> list[dict]:
     """Definitions for every tool (or one family), ready to pass as ``tools=`` to the Messages API."""
     definitions = []
@@ -103,7 +131,8 @@ def tool_definitions(family: str | None = None, session_tools: bool = True, kern
         definitions.append({"name": spec.name, "description": description,
                             "input_schema": {"type": "object", "properties": properties,
                                              "required": [p.name for p in spec.params if p.required]}})
-    return definitions + (KERNEL_TOOLS if kernel_tools else []) + (SESSION_TOOLS if session_tools else [])
+    return (definitions + (KERNEL_TOOLS + PROVER_TOOLS if kernel_tools else [])
+            + (SESSION_TOOLS if session_tools else []))
 
 
 def handle(name: str, arguments: dict | None = None, session: Session | None = None,
@@ -115,6 +144,8 @@ def handle(name: str, arguments: dict | None = None, session: Session | None = N
             return _session_call(name, arguments, session)
         if name.startswith("kernel_"):
             return _kernel_call(name, arguments)
+        if name.startswith("prover_"):
+            return _prover_call(name, arguments)
         ref, text, from_step, note = (arguments.pop(key, None) for key in RESERVED)
         if session is None:
             if from_step is not None:
@@ -123,7 +154,7 @@ def handle(name: str, arguments: dict | None = None, session: Session | None = N
         step = session.run(name, ref=ref, text=text, from_step=from_step, note=note or "", **arguments)
         return {"step": step.seq, **step.result.to_json(max_rows, max_chars),
                 "stored": step.entry["output"]["file"], "sha256": step.entry["output"]["sha256"]}
-    except (ToolError, ParseError, kernel.KernelError) as error:
+    except (ToolError, ParseError, kernel.KernelError, prover.Unsolvable) as error:
         return {"error": str(error)}
 
 
@@ -138,6 +169,24 @@ def _kernel_call(name: str, arguments: dict) -> dict:
     if name == "kernel_vocabulary":
         return proving.vocabulary()
     raise ToolError(f"no tool named {name!r}")
+
+
+def _prover_call(name: str, arguments: dict) -> dict:
+    """Searches return theorems the kernel has already checked; the explanation of each is left out for brevity."""
+    if name == "prover_solve":
+        search = prover.solve(arguments["goal"], pool=arguments.get("pool", "Torah"), limit=arguments.get("limit", 10))
+    elif name == "prover_link":
+        families = tuple(arguments["families"]) if arguments.get("families") else None
+        search = prover.link(arguments["source"], arguments["target"], depth=arguments.get("depth", 2),
+                             families=families, pool=arguments.get("pool", "Torah"),
+                             limit=arguments.get("limit", 10), max_shared=arguments.get("max_shared"))
+    else:
+        raise ToolError(f"no tool named {name!r}")
+    out = search.to_json()
+    for found in out["found"]:
+        certificate = found.pop("certificate")
+        found.update(proved=certificate["proved"], rests_on=certificate["rests_on"])
+    return out
 
 
 def _session_call(name: str, arguments: dict, session: Session | None) -> dict:

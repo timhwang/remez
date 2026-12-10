@@ -6,7 +6,7 @@ import json
 import shlex
 import sys
 
-from . import agent, kernel, proving, registry
+from . import agent, kernel, prover, proving, registry
 from .corpus import torah
 from .kernel import KernelError
 from .language import ParseError
@@ -32,6 +32,12 @@ examples:
   kabbalah eval 'hechrachi(atbash(נגע))'           the value of a term, and what it rests on
   kabbalah definitions                             everything a claim may mention
 
+  searching for proofs (whatever is found is checked by the kernel before it is shown):
+  kabbalah solve 'hechrachi(?x) = 248 and occurs(?x, torah("Torah"))'   fill the ?holes
+  kabbalah solve '?f(יהוה) = מצפץ'                 which move does this?
+  kabbalah link ענג נגע                            chains of moves that connect two texts
+  kabbalah link אברהם במדבר --out found.kab        …saved as a theorem file
+
   sessions, a notebook for exploring (they record what was run; they prove nothing):
   kabbalah session new "Name of 72" --purpose "Derive the triplets"
   kabbalah run temurah_shem_72 --note "three 72-letter verses"     (logged as step 1)
@@ -53,7 +59,7 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("unrecognized arguments: " + " ".join(extra))
     try:
         return args.handler(args) or 0
-    except (ToolError, ParseError, KernelError) as error:
+    except (ToolError, ParseError, KernelError, prover.Unsolvable) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
     except BrokenPipeError:
@@ -140,6 +146,39 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--json", action="store_true", help="print the certificate as JSON")
     p.add_argument("--budget", type=int, default=kernel.BUDGET)
     p.set_defaults(handler=cmd_prove)
+
+    def add_search(p: argparse.ArgumentParser) -> None:
+        p.add_argument("--limit", type=int, default=10, help="most results to show")
+        p.add_argument("--pool", default="Torah", metavar="REF",
+                       help="the text whose words are candidates and the base for base rates (default: Torah)")
+        p.add_argument("--explain", action="store_true", help="show the kernel's full report for each result")
+        p.add_argument("--out", metavar="FILE", help="write what is found as a theorem file")
+        p.add_argument("--json", action="store_true", help="print the results as JSON")
+
+    p = commands.add_parser("solve", help="fill the ?holes of a goal and prove the result",
+                            description="Search for values that make a goal true. A goal is a claim with holes: "
+                                        "?x where a value, a setting or a function belongs. Each result is a "
+                                        "complete theorem with its proof, checked by the kernel. A goal without "
+                                        "holes is simply proved, with witnesses found for you. Exits with status "
+                                        "1 if nothing is found.")
+    p.add_argument("goal", help="e.g. 'hechrachi(?x) = 248 and occurs(?x, torah(\"Torah\"))'")
+    add_search(p)
+    p.set_defaults(handler=cmd_solve)
+
+    p = commands.add_parser("link", help="find chains of moves that connect two texts",
+                            description="Apply every known move to the first text, to a small depth, and report "
+                                        "each way the result matches the second: the same text, the same letters "
+                                        "in another order, or the same value under a reckoning. Links are listed "
+                                        "cheapest first, each with its base rate: how many words stand in the "
+                                        "same relation. Each is a theorem checked by the kernel.")
+    p.add_argument("source", help="a Hebrew word, quoted words, or torah(\"…\")")
+    p.add_argument("target", help="a text, or a number")
+    p.add_argument("--depth", type=int, default=2, help="most moves in a chain, 0–3 (default 2)")
+    p.add_argument("--families", metavar="LIST", help="only these families, comma-separated: "
+                                                      + ", ".join(prover.FAMILIES))
+    p.add_argument("--max-shared", type=int, metavar="N", help="drop links whose relation more than N words share")
+    add_search(p)
+    p.set_defaults(handler=cmd_link)
 
     p = commands.add_parser("eval", help="evaluate a term with the kernel")
     p.add_argument("term", help="e.g. 'hechrachi(atbash(נגע))'")
@@ -392,6 +431,44 @@ def cmd_prove(args: argparse.Namespace) -> int:
     else:
         print(proving.describe(certificate, explain=True))
     return 0 if certificate.proved else 1
+
+
+def show_search(search: prover.Search, args: argparse.Namespace, prefix: str) -> int:
+    if args.out:
+        with open(args.out, "w", encoding="utf-8") as handle:
+            handle.write(prover.as_theorems(search, prefix))
+    if args.json:
+        print(json.dumps(search.to_json(), ensure_ascii=False, indent=1))
+        return 0 if search.found else 1
+    more = "" if search.complete else " or more"
+    shown = f" (showing {len(search.found)})" if search.total > len(search.found) else ""
+    print(f"{search.goal}\n{search.total}{more} found{shown}." + "".join(f" {note}." for note in search.notes))
+    for number, found in enumerate(search.found, 1):
+        head = f"cost {found.cost}   " if found.cost is not None else ""
+        filled = ", ".join(f"{hole} = {value}" for hole, value in found.filled.items())
+        print(f"\n{number}. {head}{filled or found.statement}")
+        if filled:
+            print(f"   {found.statement}")
+        print(f"   by {found.proof}")
+        for note in found.notes + ([prover.base_rate(found)] if found.shared_by is not None else []):
+            print(f"   {note}")
+        if args.explain:
+            print("   " + proving.describe(found.certificate, explain=True).replace("\n", "\n   "))
+    if search.found:
+        print(f"\nEach result above is a theorem checked by the kernel (kernel {kernel.VERSION})."
+              + (f" Saved to {args.out}." if args.out else ""))
+    return 0 if search.found else 1
+
+
+def cmd_solve(args: argparse.Namespace) -> int:
+    return show_search(prover.solve(args.goal, pool=args.pool, limit=args.limit), args, "found")
+
+
+def cmd_link(args: argparse.Namespace) -> int:
+    families = tuple(f.strip() for f in args.families.split(",")) if args.families else None
+    search = prover.link(args.source, args.target, depth=args.depth, families=families, pool=args.pool,
+                         limit=args.limit, max_shared=args.max_shared)
+    return show_search(search, args, "link")
 
 
 def cmd_eval(args: argparse.Namespace) -> None:
