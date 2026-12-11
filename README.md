@@ -655,3 +655,9 @@ Leningrad Codex (UXLC 2.6), from [Tanach.us](https://www.tanach.us). The design
 of the kernel and prover follows proof assistants such as
 [Lean](https://lean-lang.org): a small trusted checker, with everything that
 finds proofs kept outside it.
+
+## License
+
+The code is released under the [MIT License](LICENSE). The Hebrew text is the
+Unicode/XML Leningrad Codex and comes under its own terms, given at
+[Tanach.us](https://www.tanach.us).
