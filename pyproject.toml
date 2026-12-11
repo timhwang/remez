@@ -27,7 +27,7 @@ dependencies = []
 [project.urls]
 Homepage = "https://github.com/timhwang/remez"
 Documentation = "https://github.com/timhwang/remez#readme"
-"Shared library" = "https://timhwang.github.io/masorah/"
+"Shared library" = "https://masorah.dev"
 
 [project.optional-dependencies]
 dev = ["pytest"]
