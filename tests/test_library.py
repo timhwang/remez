@@ -120,7 +120,8 @@ def test_a_clean_submission(tmp_path):
     assert report["problems"] == [] and report["entry"] == "theorems/0003-mercy-is-seventy-two.kab"
     assert [c.name for c in report["certificates"]] == ["mercy"] and report["certificates"][0].proved
     # one that cites an entry already in the library
-    cites = 'import "0001-delight-rearranged"\ntheorem t : permutation(ענג, נגע) by delight_rearranged.delight\n'
+    cites = ('import "0001-delight-rearranged"\ntheorem t : permutation(ענג, נגע) and hechrachi(ענג) = 123\n'
+             'by split(delight_rearranged.delight, decide)\n')
     base, head = with_submission(tmp_path / "b", lambda head: library.prepare(cites, head, 3, title="Cited again"))
     assert library.check_submission(base, head)["problems"] == []
 
@@ -155,6 +156,9 @@ def test_what_a_submission_may_not_do(tmp_path, change, expected):
     assert expected in "\n".join(report["problems"]), report["problems"]
 
 
+AGAIN = "theorem again : hechrachi(ענג) = 123\n"  # true, and not something the test library holds
+
+
 def test_entries_are_numbered_in_the_order_they_are_accepted(tmp_path):
     assert library.next_number(tmp_path / "empty") == 1  # the first entry of a new library
     base = a_library(tmp_path / "base")
@@ -164,7 +168,7 @@ def test_entries_are_numbered_in_the_order_they_are_accepted(tmp_path):
     shutil.copytree(base, mine)
     shutil.copytree(base, yours)
     library.prepare(MERCY, mine, library.next_number(mine))
-    library.prepare(DELIGHT.replace("delight", "again"), yours, library.next_number(yours), title="Delight again")
+    library.prepare(AGAIN, yours, library.next_number(yours), title="Delight again")
     assert library.check_submission(base, mine)["problems"] == [] == library.check_submission(base, yours)["problems"]
     # mine is accepted first. Checked again against the library as it now stands, yours has lost its number
     after = tmp_path / "after"
@@ -176,9 +180,61 @@ def test_entries_are_numbered_in_the_order_they_are_accepted(tmp_path):
     # sent again with the next number, it is clean, and nothing is skipped
     again = tmp_path / "again"
     shutil.copytree(mine, again)
-    library.prepare(DELIGHT.replace("delight", "again"), again, library.next_number(again), title="Delight again")
+    library.prepare(AGAIN, again, library.next_number(again), title="Delight again")
     assert library.check_submission(mine, again)["problems"] == []
     assert [entry.number for entry in library.entries(again)] == [1, 2, 3, 4]
+
+
+def test_a_theorem_the_library_already_holds_is_refused(tmp_path):
+    base = a_library(tmp_path / "base")
+    library.prepare(MERCY, base, 3)  # a third entry, so that the library holds two different things
+    held = library.holdings(base)
+    assert held == {"permutation(ענג, נגע)": "0001-delight-rearranged", "hechrachi(חסד) = 72": "0003-mercy-is-seventy-two"}
+    # the parts of a statement are what "and" joins, written the kernel's way, whatever the spacing or the order
+    assert library.parts("hechrachi( חסד )=72  and  permutation(ענג,נגע)") == ["hechrachi(חסד) = 72", "permutation(ענג, נגע)"]
+    assert library.already("permutation(ענג,נגע)", held) == ["0001-delight-rearranged"]
+    assert library.already("permutation(ענג, נגע) and hechrachi(ענג) = 123", held) == []  # one part of it is new
+    assert library.already("hechrachi(ענג) = 123", held) == [] and library.already("permutation(ענג, נגע)", {}) == []
+
+    def judged(source, title):
+        root = tmp_path / title.replace(" ", "-")
+        head = root / "head"
+        shutil.copytree(base, head)
+        library.prepare(source, head, library.next_number(head), title=title)
+        return library.check_submission(base, head)
+
+    # the same theorem under another name, another title and another proof: refused, and nothing is run
+    report = judged("theorem pleasure : permutation(ענג,נגע)\nby witness([2, 3, 1], decide)\n", "Pleasure and plague")
+    assert report["certificates"] == [] and len(report["problems"]) == 1
+    assert ("0004-pleasure-and-plague.kab: the theorem pleasure is already in the library: every part of it is proved "
+            "in 0001-delight-rearranged. Cite that entry instead of proving it again") in report["problems"][0]
+    # a theorem that only gathers what two entries already hold is a repeat as well, and both are named
+    report = judged("theorem both : hechrachi(חסד) = 72 and permutation(ענג, נגע)\n", "Both at once")
+    assert "every part of it is proved in 0003-mercy-is-seventy-two, 0001-delight-rearranged" in report["problems"][0]
+    # one that goes further is clean, and so is one that says something else about the same words
+    assert judged(f"theorem further : permutation(ענג, נגע) and hechrachi(ענג) = 123\n", "Further")["problems"] == []
+    assert judged("theorem value : hechrachi(ענג) = 123\n", "Its value")["problems"] == []
+    # of several theorems in one file, the repeat is the one named
+    report = judged("theorem fresh : hechrachi(ענג) = 123\ntheorem stale : permutation(ענג, נגע)\n", "Two theorems")
+    assert len(report["problems"]) == 1 and "the theorem stale is already in the library" in report["problems"][0]
+    # a file that makes its own definitions is not compared: its words may not mean what the library's do
+    assert library._repeats(tmp_path / "missing.kab", held) == []
+
+
+def test_two_submissions_of_one_theorem_cannot_both_get_in(tmp_path):
+    base = a_library(tmp_path / "base")
+    mine, yours = tmp_path / "mine", tmp_path / "yours"
+    shutil.copytree(base, mine)
+    shutil.copytree(base, yours)
+    library.prepare(MERCY, mine, 3)
+    library.prepare("theorem kindness : hechrachi(חסד) = 72\n", yours, 3, title="Kindness")
+    assert library.check_submission(base, mine)["problems"] == [] == library.check_submission(base, yours)["problems"]
+    # mine is accepted; yours, sent again with the next number, is checked against the library as it now stands
+    after = tmp_path / "after"
+    shutil.copytree(mine, after)
+    library.prepare("theorem kindness : hechrachi(חסד) = 72\n", after, 4, title="Kindness")
+    said = "\n".join(library.check_submission(mine, after)["problems"])
+    assert "the theorem kindness is already in the library: every part of it is proved in 0003-mercy-is-seventy-two" in said
 
 
 def test_a_submission_cannot_cite_what_is_outside_the_library(tmp_path):
@@ -427,3 +483,11 @@ def test_submitting_takes_the_next_number_and_opens_one_pull_request(tmp_path, m
     assert result["state"] == "behind"
     assert any("another entry was accepted first and took the number 0003" in line and "run remez submit again" in line
                for line in said)
+    # a theorem the library already holds is stopped here, before anything is sent
+    ran.clear()
+    stale = tmp_path / "stale.kab"
+    stale.write_text("theorem once_more : permutation(ענג, נגע)\n")
+    with pytest.raises(LibraryError, match="stale.kab: not submitted, because the theorem once_more is already in the "
+                                           "library: every part of it is proved in 0001-delight-rearranged"):
+        library.submit(shelf, stale, title="Once more", log=lambda message: None)
+    assert ran == []

@@ -255,6 +255,70 @@ def _tree(root: pathlib.Path) -> dict[str, str]:
     return found
 
 
+def parts(statement) -> list[str]:
+    """The parts of a statement that are joined by "and", each written the kernel's way.
+
+    ``statement`` is a statement as text, or one already parsed.  Two statements that differ only in
+    spacing, or in the order of their parts, have the same parts.
+    """
+    from .kernel import terms
+    node = language.parse_proposition(statement) if isinstance(statement, str) else statement
+
+    def split(node) -> list:
+        return [piece for part in node.parts for piece in split(part)] if isinstance(node, terms.All) else [node]
+    return [terms.show(piece) for piece in split(node)]
+
+
+def holdings(root: str | pathlib.Path) -> dict[str, str]:
+    """Every part of every theorem a library holds, with the entry that holds it.
+
+    An entry that makes definitions of its own is left out: its statements lean on those definitions,
+    so the same words could mean something else in another file.
+    """
+    held: dict[str, str] = {}
+    for entry in entries(root):
+        try:
+            module = language.parse_module(entry.kab.read_text(encoding="utf-8"))
+        except (OSError, ParseError):
+            continue
+        if module.definitions:
+            continue
+        for theorem in module.theorems:
+            for part in parts(theorem.statement):
+                held.setdefault(part, entry.stem)
+    return held
+
+
+def already(statement, held: dict[str, str]) -> list[str]:
+    """The entries that already hold a statement: those in which each of its parts is proved, if every part is.
+
+    Empty if any part of it is new.  So a theorem that adds one thing to what the library holds is not
+    a repeat, and one that only gathers what is already there, or restates it, is.
+    """
+    pieces = parts(statement)
+    if not held or not pieces or any(piece not in held for piece in pieces):
+        return []
+    return list(dict.fromkeys(held[piece] for piece in pieces))
+
+
+def _repeats(path: pathlib.Path, held: dict[str, str]) -> list[str]:
+    """What is wrong with a theorem file on the score of repeating the library: one line for each theorem that does."""
+    try:
+        module = language.parse_module(path.read_text(encoding="utf-8"))
+    except (OSError, ParseError):
+        return []  # a file that cannot be read is reported as that, elsewhere
+    if module.definitions:
+        return []
+    found = []
+    for theorem in module.theorems:
+        there = already(theorem.statement, held)
+        if there:
+            found.append(f"the theorem {theorem.name} is already in the library: every part of it is proved in "
+                         f"{', '.join(there)}. Cite that entry instead of proving it again, or submit a theorem "
+                         "that goes further.")
+    return found
+
+
 def next_number(root: str | pathlib.Path) -> int:
     """The number the next entry of a library takes: one more than the highest there, starting from 1."""
     return max((entry.number for entry in entries(root)), default=0) + 1
@@ -268,7 +332,9 @@ def check_submission(base: str | pathlib.Path, head: str | pathlib.Path, budget:
     ``base``, changes nothing else, leaves the library tidy, and every theorem
     in the new file is proved by the kernel.  So the entries of a library are
     numbered 1, 2, 3 and so on in the order they were accepted, with none
-    skipped.  Returns ``{"problems": [...], "entry": name, "certificates": [...]}``.
+    skipped.  A theorem the library already holds is refused too: one whose
+    every part is proved in entries already there (:func:`already`).
+    Returns ``{"problems": [...], "entry": name, "certificates": [...]}``.
 
     Two submissions waiting at once both claim the same number.  The first to
     be accepted keeps it; the library has to check the second again against
@@ -307,6 +373,7 @@ def check_submission(base: str | pathlib.Path, head: str | pathlib.Path, budget:
                      f"the file should be {number:04d}-{match.group(2)}.kab. If another entry was "
                      "accepted while this one was waiting, submit it again.")
     found += problems(head)
+    found += [f"{files[0]}: {repeat}" for repeat in _repeats(head / files[0], holdings(base))]
     if found:
         return report
     outcome = proving.file_report(head / files[0], budget)
@@ -594,7 +661,11 @@ def submit(library: Library, path: str | pathlib.Path, exegesis: str | pathlib.P
         log(f"fetching {library.name}")
         _clone(library, library.main, clone)
         number = next_number(clone)
+        held = holdings(clone)  # what the library holds before this entry is laid beside it
         entry = prepare(source, clone, number, title, passage, words, library.name)
+        repeated = _repeats(entry.kab, held)
+        if repeated:
+            raise LibraryError(f"{path.name}: not submitted, because " + " ".join(repeated))
         wrong = problems(clone)
         if wrong:
             raise LibraryError("the entry does not fit the library:\n  " + "\n  ".join(wrong))

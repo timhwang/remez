@@ -100,6 +100,16 @@ remez submit FILE.kab [--exegesis FILE.md] [--title TEXT] [--passage TEXT] [--dr
 4. **Sent as a pull request**, set to merge by itself when the library's check
    is clean. The command prints the pull request's address.
 
+**A theorem the library already holds is refused**, here and again by the
+library's own check. A theorem counts as held when every part of it (the parts
+are what `and` joins) is already proved in entries of the library, under any
+name, title or proof. One that adds a single new part is not a repeat. One that
+only restates an entry, or gathers what several entries already prove, is: cite
+those entries instead. The comparison is of the statements as written, so the
+same idea put another way, such as naming a word by its place in a verse where
+an entry spells it out, is not caught. A file that makes definitions of its own
+is not compared at all.
+
 The number is the next one in the library: one more than the highest number
 already there. So entries are numbered 1, 2, 3 and so on in the order they
 were accepted, with none skipped. If someone else's entry is accepted while
