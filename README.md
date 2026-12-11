@@ -43,6 +43,13 @@ Ramak's exposition, and stays outside the code.
 Python 3.10 or later, and nothing else.
 
 ```bash
+pip install remez
+```
+
+That gives you the `remez` command. To work on remez itself, clone this
+repository and install it in place:
+
+```bash
 python3 -m venv .venv && .venv/bin/pip install -e .
 ```
 
