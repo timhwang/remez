@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=64"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,9 +7,27 @@ name = "remez"
 version = "0.6.0"
 description = "The Hebrew Torah, the Ramak's letter operations as callable tools, and a small kernel that checks formal claims about them."
 readme = "README.md"
-license = {text = "MIT"}
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["kabbalah", "torah", "hebrew", "gematria", "temurah", "notarikon", "proof", "theorem-prover"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Religion",
+    "Topic :: Text Processing :: Linguistic",
+]
 requires-python = ">=3.10"
 dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/timhwang/remez"
+Documentation = "https://github.com/timhwang/remez#readme"
+"Shared library" = "https://timhwang.github.io/masorah/"
 
 [project.optional-dependencies]
 dev = ["pytest"]
