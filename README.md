@@ -6,6 +6,15 @@ searches for proofs, and the commands for sharing what is proved through
 [masorah](https://github.com/timhwang/masorah), a signed library of checked
 theorems.
 
+```bash
+pip install remez
+```
+
+Remez is on [PyPI](https://pypi.org/project/remez/). Its companion
+[drash](https://github.com/timhwang/drash), which has an AI model propose
+theorems for remez to prove, is there too: `pip install drash`. What has been
+proved so far can be read at [masorah.dev](https://masorah.dev).
+
 *Remez* (רמז, "hint") is the second of the four traditional levels of reading
 the Torah: the level of allusion, where a word points beyond itself through its
 letters and its number. It is the traditional home of gematria and notarikon,
