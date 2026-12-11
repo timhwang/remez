@@ -204,7 +204,7 @@ def build_parser() -> argparse.ArgumentParser:
     a = actions.add_parser("check-submission", help="for a library's automated check: judge one submission")
     a.add_argument("--base", required=True, metavar="DIR", help="the library before the submission")
     a.add_argument("--head", required=True, metavar="DIR", help="the library with the submission applied")
-    a.add_argument("--number", required=True, type=int, help="the pull request's number")
+    a.add_argument("--number", type=int, help=argparse.SUPPRESS)  # once the entry's number; no longer used
     a.set_defaults(handler=cmd_library_check_submission)
     a = actions.add_parser("manifest", help="for a library's automated check: check everything, write the manifest")
     a.add_argument("path", nargs="?", default=".")
@@ -548,7 +548,7 @@ def cmd_library_tidy(args: argparse.Namespace) -> int:
 
 
 def cmd_library_check_submission(args: argparse.Namespace) -> int:
-    report = library.check_submission(args.base, args.head, args.number, kernel.BUDGET)
+    report = library.check_submission(args.base, args.head, kernel.BUDGET)
     for certificate in report["certificates"]:
         print(proving.describe(certificate))
     if report["problems"]:

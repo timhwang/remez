@@ -116,17 +116,17 @@ def test_what_makes_a_library_untidy(tmp_path):
 
 def test_a_clean_submission(tmp_path):
     base, head = with_submission(tmp_path, lambda head: library.prepare(MERCY, head, 3, exegesis="Why."))
-    report = library.check_submission(base, head, 3)
+    report = library.check_submission(base, head)
     assert report["problems"] == [] and report["entry"] == "theorems/0003-mercy-is-seventy-two.kab"
     assert [c.name for c in report["certificates"]] == ["mercy"] and report["certificates"][0].proved
     # one that cites an entry already in the library
     cites = 'import "0001-delight-rearranged"\ntheorem t : permutation(ענג, נגע) by delight_rearranged.delight\n'
     base, head = with_submission(tmp_path / "b", lambda head: library.prepare(cites, head, 3, title="Cited again"))
-    assert library.check_submission(base, head, 3)["problems"] == []
+    assert library.check_submission(base, head)["problems"] == []
 
 
 @pytest.mark.parametrize("change, expected", [
-    (lambda head: library.prepare(MERCY, head, 4), "the number must be this pull request's number, 0003; the file should "
+    (lambda head: library.prepare(MERCY, head, 4), "the number must be the next one in the library, 0003; the file should "
                                                    "be 0003-mercy-is-seventy-two.kab"),
     (lambda head: library.prepare("theorem wrong : hechrachi(חסד) = 73\n", head, 3, title="A false sum"),
      "the theorem wrong is not proved (false)"),
@@ -151,8 +151,34 @@ def test_a_clean_submission(tmp_path):
 ])
 def test_what_a_submission_may_not_do(tmp_path, change, expected):
     base, head = with_submission(tmp_path, change)
-    report = library.check_submission(base, head, 3)
+    report = library.check_submission(base, head)
     assert expected in "\n".join(report["problems"]), report["problems"]
+
+
+def test_entries_are_numbered_in_the_order_they_are_accepted(tmp_path):
+    assert library.next_number(tmp_path / "empty") == 1  # the first entry of a new library
+    base = a_library(tmp_path / "base")
+    assert library.next_number(base) == 3
+    # two submissions wait at once, and both take the next number
+    mine, yours = tmp_path / "mine", tmp_path / "yours"
+    shutil.copytree(base, mine)
+    shutil.copytree(base, yours)
+    library.prepare(MERCY, mine, library.next_number(mine))
+    library.prepare(DELIGHT.replace("delight", "again"), yours, library.next_number(yours), title="Delight again")
+    assert library.check_submission(base, mine)["problems"] == [] == library.check_submission(base, yours)["problems"]
+    # mine is accepted first. Checked again against the library as it now stands, yours has lost its number
+    after = tmp_path / "after"
+    shutil.copytree(mine, after)
+    shutil.copy(yours / "theorems" / "0003-delight-again.kab", after / "theorems")
+    said = "\n".join(library.check_submission(mine, after)["problems"])
+    assert "0003-delight-again.kab: the number must be the next one in the library, 0004" in said
+    assert "If another entry was accepted while this one was waiting, submit it again." in said
+    # sent again with the next number, it is clean, and nothing is skipped
+    again = tmp_path / "again"
+    shutil.copytree(mine, again)
+    library.prepare(DELIGHT.replace("delight", "again"), again, library.next_number(again), title="Delight again")
+    assert library.check_submission(mine, again)["problems"] == []
+    assert [entry.number for entry in library.entries(again)] == [1, 2, 3, 4]
 
 
 def test_a_submission_cannot_cite_what_is_outside_the_library(tmp_path):
@@ -163,7 +189,7 @@ def test_a_submission_cannot_cite_what_is_outside_the_library(tmp_path):
         entry = library.prepare(reaching, head, 3, title="Reaching")
         entry.kab.write_text(entry.kab.read_text().replace('"secret"', '"../../secret"'))  # put back by hand
     base, head = with_submission(tmp_path, change)
-    report = library.check_submission(base, head, 3)
+    report = library.check_submission(base, head)
     assert 'import "../../secret" does not name an entry' in "\n".join(report["problems"])
     assert report["certificates"] == []  # nothing was run
 
@@ -298,11 +324,16 @@ def test_sync_says_when_nothing_is_signed_yet(tmp_path, monkeypatch):
 
 def test_commands_for_the_automated_check(tmp_path, capsys):
     base, head = with_submission(tmp_path, lambda head: library.prepare(MERCY, head, 3))
-    assert cli.main(["library", "check-submission", "--base", str(base), "--head", str(head), "--number", "3"]) == 0
+    assert cli.main(["library", "check-submission", "--base", str(base), "--head", str(head)]) == 0
     out = capsys.readouterr().out
     assert "✓ mercy" in out and "Clean: theorems/0003-mercy-is-seventy-two.kab adds 1 theorem(s), all proved" in out
-    assert cli.main(["library", "check-submission", "--base", str(base), "--head", str(head), "--number", "5"]) == 1
-    assert "Not accepted:\n- theorems/0003-mercy-is-seventy-two.kab: the number must be" in capsys.readouterr().out
+    # a library's check written for an earlier version still passes --number; it is accepted and means nothing
+    assert cli.main(["library", "check-submission", "--base", str(base), "--head", str(head), "--number", "9"]) == 0
+    capsys.readouterr()
+    skipped = with_submission(tmp_path / "skipped", lambda head: library.prepare(MERCY, head, 5))
+    assert cli.main(["library", "check-submission", "--base", str(skipped[0]), "--head", str(skipped[1])]) == 1
+    assert ("Not accepted:\n- theorems/0005-mercy-is-seventy-two.kab: the number must be the next one in the library, "
+            "0003") in capsys.readouterr().out
     assert cli.main(["library", "tidy", str(head)]) == 0 and "tidy: 3 entries" in capsys.readouterr().out
     (head / "theorems" / "0004-false.kab").write_text("-- Title: False\ntheorem f : 1 = 2\n")
     assert cli.main(["library", "manifest", str(head), "--name", "shelf"]) == 1
@@ -328,3 +359,40 @@ def test_nothing_is_submitted_unless_it_is_proved_here_first(tmp_path, capsys):
     with pytest.raises(LibraryError, match="submitting needs a library on GitHub"):
         library.submit(Library("shelf", str(tmp_path), "ssh-ed25519 " + "A" * 68), true, log=lambda message: None)
     assert cli.main(["submit", str(false), "--to", "nowhere"]) == 1 and "no library called nowhere" in capsys.readouterr().err
+
+
+def test_submitting_takes_the_next_number_and_opens_one_pull_request(tmp_path, monkeypatch):
+    origin = a_library(tmp_path / "origin")
+    shelf = Library("shelf", "someone/shelf", "ssh-ed25519 " + "A" * 68)
+    monkeypatch.setattr(library.shutil, "which", lambda tool: "/usr/bin/" + tool)
+    monkeypatch.setattr(library, "_clone", lambda lib, branch, target: shutil.copytree(origin, target))
+    ran = []
+
+    def run(command, cwd=None):
+        ran.append(command)
+        if command[:3] == ["gh", "pr", "create"]:
+            return "https://github.com/someone/shelf/pull/41\n"
+        if command[:3] == ["gh", "pr", "view"]:
+            return json.dumps({"state": "OPEN", "statusCheckRollup": [], "mergeStateStatus": state[0]})
+        return ""
+    monkeypatch.setattr(library, "_run", run)
+    true = tmp_path / "true.kab"
+    true.write_text(MERCY)
+
+    prepared = library.submit(shelf, true, dry_run=True, log=lambda message: None)
+    assert (prepared["number"], prepared["file"], prepared["state"]) == (3, "theorems/0003-mercy-is-seventy-two.kab", "prepared")
+    assert ran == []  # a dry run asks nothing of GitHub
+
+    said, state = [], ["BLOCKED"]
+    monkeypatch.setattr(library.time, "sleep", lambda seconds: state.__setitem__(0, "BEHIND"))
+    result = library.submit(shelf, true, wait=True, log=said.append)
+    # the entry's number is the library's next; the pull request's own number, 41, plays no part in it
+    assert (result["number"], result["pull_request"], result["file"]) == (3, 41, "theorems/0003-mercy-is-seventy-two.kab")
+    created = next(command for command in ran if command[:3] == ["gh", "pr", "create"])
+    assert created[created.index("--title") + 1] == "0003: Mercy is seventy-two"
+    assert ["gh", "pr", "merge", "41", "--repo", "someone/shelf", "--auto", "--squash", "--delete-branch"] in ran
+    assert not any("Renumber" in " ".join(command) or command[:3] == ["gh", "pr", "edit"] for command in ran)
+    # while it waited another entry was accepted, and the contributor is told what to do
+    assert result["state"] == "behind"
+    assert any("another entry was accepted first and took the number 0003" in line and "run remez submit again" in line
+               for line in said)

@@ -8,8 +8,9 @@ one this package knows by default is *masorah*.
 
 How an entry gets in, and what the pieces here do:
 
-1. ``remez submit FILE.kab`` checks the file on your machine, gives it a number
-   and a label, and opens a pull request that adds it (:func:`submit`).
+1. ``remez submit FILE.kab`` checks the file on your machine, gives it the
+   next number in the library and a label, and opens a pull request that adds
+   it (:func:`submit`).
 2. The library's automated check runs :func:`check_submission` on the pull
    request: it may only add one entry, and every theorem in it must be proved
    by the kernel.  If the check is clean the pull request merges by itself.
@@ -254,14 +255,25 @@ def _tree(root: pathlib.Path) -> dict[str, str]:
     return found
 
 
-def check_submission(base: str | pathlib.Path, head: str | pathlib.Path, number: int,
-                     budget: int = kernel.BUDGET) -> dict:
+def next_number(root: str | pathlib.Path) -> int:
+    """The number the next entry of a library takes: one more than the highest there, starting from 1."""
+    return max((entry.number for entry in entries(root)), default=0) + 1
+
+
+def check_submission(base: str | pathlib.Path, head: str | pathlib.Path, budget: int = kernel.BUDGET) -> dict:
     """Judge a submission: ``head`` is the library with the submission applied, ``base`` the library before it.
 
     A submission is clean when it adds exactly one new entry (a theorem file,
-    and optionally its exegesis) numbered ``number``, changes nothing else,
-    leaves the library tidy, and every theorem in the new file is proved by the
-    kernel.  Returns ``{"problems": [...], "entry": name, "certificates": [...]}``.
+    and optionally its exegesis), numbered one more than the highest number in
+    ``base``, changes nothing else, leaves the library tidy, and every theorem
+    in the new file is proved by the kernel.  So the entries of a library are
+    numbered 1, 2, 3 and so on in the order they were accepted, with none
+    skipped.  Returns ``{"problems": [...], "entry": name, "certificates": [...]}``.
+
+    Two submissions waiting at once both claim the same number.  The first to
+    be accepted keeps it; the library has to check the second again against
+    the library as it then stands (on GitHub: require a pull request's branch
+    to be up to date before it merges), and that check fails here.
     """
     from . import proving
     base, head = pathlib.Path(base), pathlib.Path(head)
@@ -289,9 +301,11 @@ def check_submission(base: str | pathlib.Path, head: str | pathlib.Path, number:
     match = ENTRY.match(name)
     found += [f"{path}: the only file that may come with {name} is its exegesis, {name[:-4]}.md"
               for path in extra if path != files[0][:-4] + ".md"]
+    number = next_number(base)
     if match and int(match.group(1)) != number:
-        found.append(f"{files[0]}: the number must be this pull request's number, {number:04d}; "
-                     f"the file should be {number:04d}-{match.group(2)}.kab")
+        found.append(f"{files[0]}: the number must be the next one in the library, {number:04d}; "
+                     f"the file should be {number:04d}-{match.group(2)}.kab. If another entry was "
+                     "accepted while this one was waiting, submit it again.")
     found += problems(head)
     if found:
         return report
@@ -578,25 +592,19 @@ def submit(library: Library, path: str | pathlib.Path, exegesis: str | pathlib.P
         clone = pathlib.Path(folder) / library.name
         log(f"fetching {library.name}")
         _clone(library, library.main, clone)
-        latest = _run(["gh", "api", f"repos/{library.repository}/issues?state=all&per_page=1&sort=created"
-                       "&direction=desc", "--jq", ".[0].number // 0"]).strip()
-        number = int(latest or 0) + 1  # the pull request's own number, which is not known until it is opened
-
-        def place(number: int) -> Entry:
-            entry = prepare(source, clone, number, title, passage, words, library.name)
-            wrong = problems(clone)
-            if wrong:
-                raise LibraryError("the entry does not fit the library:\n  " + "\n  ".join(wrong))
-            _refuse(proving.file_report(entry.kab), entry.kab.name)  # as the library will check it
-            return entry
-
-        entry = place(number)
+        number = next_number(clone)
+        entry = prepare(source, clone, number, title, passage, words, library.name)
+        wrong = problems(clone)
+        if wrong:
+            raise LibraryError("the entry does not fit the library:\n  " + "\n  ".join(wrong))
+        _refuse(proving.file_report(entry.kab), entry.kab.name)  # as the library will check it
         heading = header(entry.kab.read_text(encoding="utf-8"))["title"]
         result = {"number": number, "file": f"{FOLDER}/{entry.kab.name}", "title": heading,
                   "exegesis": f"{FOLDER}/{entry.md.name}" if entry.md else None, "url": None, "state": "prepared"}
         if dry_run:
             log(f"would submit {result['file']}" + (f" with {result['exegesis']}" if entry.md else "")
-                + f" to {library.repository} (the number may differ: it is the pull request's)")
+                + f" to {library.repository} (the number is the next one; it holds unless another entry "
+                  "is accepted first)")
             result["text"] = entry.kab.read_text(encoding="utf-8")
             return result
 
@@ -612,18 +620,8 @@ def submit(library: Library, path: str | pathlib.Path, exegesis: str | pathlib.P
                 + ".\n\nSubmitted with `remez submit`. It merges by itself once the library's check is clean.")
         url = _run(["gh", "pr", "create", "--repo", library.repository, "--base", library.main, "--head", branch,
                     "--title", f"{entry.number:04d}: {heading}", "--body", body]).strip().splitlines()[-1]
-        actual = int(url.rstrip("/").rsplit("/", 1)[-1])
-        if actual != number:  # someone else opened one in the meantime: take the number this one was given
-            log(f"the pull request is number {actual}, so the entry is renumbered {actual:04d}")
-            _run(["git", "rm", "--quiet", "--"] + files(entry), cwd=clone)
-            entry = place(actual)
-            _run(["git", "add", "--"] + files(entry), cwd=clone)
-            _run(["git", "commit", "--quiet", "-m", f"Renumber to {actual:04d}"], cwd=clone)
-            _run(["git", "push", "--quiet"], cwd=clone)
-            _run(["gh", "pr", "edit", str(actual), "--repo", library.repository, "--title",
-                  f"{actual:04d}: {heading}"])
-        result.update(number=actual, file=f"{FOLDER}/{entry.kab.name}", url=url, state="submitted",
-                      exegesis=f"{FOLDER}/{entry.md.name}" if entry.md else None)
+        actual = int(url.rstrip("/").rsplit("/", 1)[-1])  # the pull request's number, which is not the entry's
+        result.update(pull_request=actual, url=url, state="submitted")
         log(f"submitted as {url}")
         _run(["gh", "pr", "merge", str(actual), "--repo", library.repository, "--auto", "--squash", "--delete-branch"])
         log("it will merge by itself once the library's check is clean")
@@ -633,19 +631,26 @@ def submit(library: Library, path: str | pathlib.Path, exegesis: str | pathlib.P
             log({"merged": "merged: the check was clean. The signed copy follows in a minute or two; "
                            f"then: remez library sync {library.name}",
                  "failed": f"the check found problems; they are written on the pull request: {url}",
+                 "behind": f"another entry was accepted first and took the number {entry.number:04d}. Close "
+                           f"the pull request ({url}) and run remez submit again: it will take the next number.",
                  "closed": "the pull request was closed without merging"}.get(
                      result["state"], f"still waiting on the check; see {url}"))
     return result
 
 
 def _outcome(library: Library, number: int, limit: int = 600) -> str:
-    """Wait for a pull request to merge or its check to fail: 'merged', 'failed', 'closed' or 'open'."""
+    """Wait for a pull request to merge or its check to fail: 'merged', 'failed', 'closed', 'behind' or 'open'.
+
+    'behind' means the library changed while this was waiting, so it can no longer merge as it is.
+    """
     waited = 0
     while True:
         seen = json.loads(_run(["gh", "pr", "view", str(number), "--repo", library.repository, "--json",
-                                "state,statusCheckRollup"]))
+                                "state,statusCheckRollup,mergeStateStatus"]))
         if seen["state"] != "OPEN":
             return seen["state"].lower()
+        if seen.get("mergeStateStatus") == "BEHIND":
+            return "behind"
         if any(check.get("conclusion") in ("FAILURE", "CANCELLED", "TIMED_OUT")
                for check in seen.get("statusCheckRollup") or []):
             return "failed"

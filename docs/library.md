@@ -98,9 +98,11 @@ remez submit FILE.kab [--exegesis FILE.md] [--title TEXT] [--passage TEXT] [--dr
 4. **Sent as a pull request**, set to merge by itself when the library's check
    is clean. The command prints the pull request's address.
 
-The number is the pull request's own number, so it is unique without anyone
-coordinating, and entry 0007 can always be traced to pull request #7. Numbers
-can skip.
+The number is the next one in the library: one more than the highest number
+already there. So entries are numbered 1, 2, 3 and so on in the order they
+were accepted, with none skipped. If someone else's entry is accepted while
+yours is waiting, yours has lost its number: the library's check will say so,
+and running `remez submit` again gives it the next one.
 
 `--dry-run` does steps 1 to 3 and prints the file as it would be submitted.
 `--wait` stays until the pull request has merged or the check has failed.
