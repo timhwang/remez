@@ -77,8 +77,10 @@ the kernel in the same run, exactly as with any other import. `remez library
 list` prints the import line for every entry.
 
 Signature checking uses `ssh-keygen`, which is already on macOS and Linux.
-Downloading uses `git`, and the GitHub command line `gh` if it is installed,
-which a private library needs for sign-in.
+Downloading needs only `git` for a public library such as masorah. A private
+library needs a sign-in, so the GitHub command line `gh` is used when it is
+installed; if `gh` is there and nobody is signed in to it, plain `git` is tried
+before giving up.
 
 ## Submitting
 

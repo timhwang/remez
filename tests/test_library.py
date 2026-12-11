@@ -316,9 +316,40 @@ def test_sync_says_when_nothing_is_signed_yet(tmp_path, monkeypatch):
     git(origin, "init", "-q", "-b", "main")
     git(origin, "add", "-A")
     git(origin, "commit", "-q", "-m", "first")
-    with pytest.raises(LibraryError, match="Either nothing has been signed yet or you have no access"):
+    with pytest.raises(LibraryError, match="Either nothing has been signed yet, or the library is private"):
         library.sync(Library("shelf", str(origin), "ssh-ed25519 " + "A" * 68))
     assert not (tmp_path / "home" / "libraries" / "shelf").exists()
+
+def test_a_public_library_downloads_when_gh_is_installed_and_nobody_is_signed_in(tmp_path, monkeypatch):
+    shelf = Library("shelf", "someone/shelf", "ssh-ed25519 " + "A" * 68)
+    ran = []
+
+    def run(command, cwd=None, quiet=False):
+        ran.append((command[0], quiet))
+        if command[0] == "gh":
+            raise LibraryError("gh repo clone … failed: To get started with GitHub CLI, please run:  gh auth login")
+        if fails["git"]:
+            raise LibraryError("git clone --quiet … failed: could not read Username")
+        pathlib.Path(command[-1]).mkdir(parents=True)
+        return ""
+    fails = {"git": False}
+    monkeypatch.setattr(library, "_run", run)
+    monkeypatch.setattr(library.shutil, "which", lambda tool: "/usr/bin/" + tool)
+    library._clone(shelf, "signed", tmp_path / "copy")
+    assert ran == [("gh", False), ("git", True)] and (tmp_path / "copy").is_dir()  # git, told never to stop and ask
+    # a private library and nobody signed in: both fail, and what gh said is what the reader is shown
+    ran.clear()
+    fails["git"] = True
+    with pytest.raises(LibraryError, match="gh auth login"):
+        library._clone(shelf, "signed", tmp_path / "private")
+    assert [tool for tool, _ in ran] == ["gh", "git"] and not (tmp_path / "private").exists()
+    # with no gh on the machine, git alone is used
+    ran.clear()
+    fails["git"] = False
+    monkeypatch.setattr(library.shutil, "which", lambda tool: None if tool == "gh" else "/usr/bin/" + tool)
+    library._clone(shelf, "signed", tmp_path / "plain")
+    assert ran == [("git", True)]
+
 
 # -- the command line, as the library's automated check uses it ---------------------------------------------------------
 

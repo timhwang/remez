@@ -474,7 +474,8 @@ def sync(library: Library, log=lambda message: None) -> dict:
         except LibraryError as error:
             shutil.rmtree(target, ignore_errors=True)
             raise LibraryError(f"could not download the signed copy of {library.name} (branch {library.signed} of "
-                               f"{library.repository}). Either nothing has been signed yet or you have no access.\n"
+                               f"{library.repository}). Either nothing has been signed yet, or the library is private and you are "
+                               f"not signed in to an account that can read it (gh auth login).\n"
                                f"{error}") from None
         before = None
     else:
@@ -674,16 +675,35 @@ def _refuse(outcome: dict, name: str) -> None:
 # -- helpers ------------------------------------------------------------------------------------------
 
 def _clone(library: Library, branch: str, target: pathlib.Path) -> None:
-    if library.hosted and shutil.which("gh"):  # gh brings its own sign-in, which a private library needs
+    """Download one branch of a library.
+
+    A public library needs nothing but git.  A private one needs a sign-in,
+    which the GitHub command line brings, so gh is tried first when it is
+    installed.  If gh is there and cannot do it (most often because nobody is
+    signed in to it), plain git is tried before giving up.
+    """
+    plain = ["git", "clone", "--quiet", "--branch", branch, "--single-branch", library.address, str(target)]
+    if not (library.hosted and shutil.which("gh")):
+        _run(plain, quiet=True)
+        return
+    try:
         _run(["gh", "repo", "clone", library.repository, str(target), "--", "--quiet", "--branch", branch,
               "--single-branch"])
-    else:
-        _run(["git", "clone", "--quiet", "--branch", branch, "--single-branch", library.address, str(target)])
+    except LibraryError as first:
+        shutil.rmtree(target, ignore_errors=True)
+        try:
+            _run(plain, quiet=True)
+        except LibraryError:
+            shutil.rmtree(target, ignore_errors=True)
+            raise first from None  # what gh said is the more useful of the two
 
 
-def _run(command: list[str], cwd: pathlib.Path | None = None) -> str:
+def _run(command: list[str], cwd: pathlib.Path | None = None, quiet: bool = False) -> str:
+    """Run a command and return what it printed.  ``quiet``: fail at once where git would stop to ask for a password."""
     try:
-        outcome = subprocess.run(command, cwd=cwd, capture_output=True, text=True)
+        outcome = subprocess.run(command, cwd=cwd, capture_output=True, text=True,
+                                 env={**os.environ, "GIT_TERMINAL_PROMPT": "0"} if quiet else None,
+                                 stdin=subprocess.DEVNULL if quiet else None)
     except FileNotFoundError:
         raise LibraryError(f"this needs the {command[0]} command, which is not installed") from None
     if outcome.returncode != 0:
