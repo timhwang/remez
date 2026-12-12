@@ -266,11 +266,11 @@ def show(node: Any, level: int = 0) -> str:
         return f"({text})" if mine < level else text
     if isinstance(node, Compare):
         return f"{show(node.left)} {node.op} {show(node.right)}"
-    if isinstance(node, All):
-        text = " and ".join(show(part, 12) for part in node.parts)
+    if isinstance(node, All):  # an 'and' inside an 'and' keeps its brackets: "(P and Q) and R" has two parts, not three
+        text = " and ".join(show(part, 13) for part in node.parts)
         return f"({text})" if level > 12 else text
-    if isinstance(node, Either):
-        text = " or ".join(show(part, 11) for part in node.parts)
+    if isinstance(node, Either):  # and so does an 'or' inside an 'or'
+        text = " or ".join(show(part, 12) for part in node.parts)
         return f"({text})" if level > 11 else text
     if isinstance(node, Not):
         return f"not {show(node.body, 13)}"

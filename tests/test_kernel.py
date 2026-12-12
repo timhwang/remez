@@ -111,6 +111,28 @@ def test_spelling_must_match_exactly():
     assert not refused.proved and "final letters" in refused.reason
 
 
+def test_a_claim_reads_back_as_it_was_written():
+    """The spelling keeps the brackets of an 'and' inside an 'and', so a proof found for a claim still fits it."""
+    from remez.kernel import terms
+    for claim, spelled in [("(1 = 1 and 2 = 2) and 3 = 3", "(1 = 1 and 2 = 2) and 3 = 3"),
+                           ("1 = 1 and (2 = 2 and 3 = 3)", "1 = 1 and (2 = 2 and 3 = 3)"),
+                           ("(1 = 1 or 2 = 3) or 3 = 4", "(1 = 1 or 2 = 3) or 3 = 4"),
+                           ("1 = 1 and 2 = 2 and 3 = 3", "1 = 1 and 2 = 2 and 3 = 3"),
+                           ("(1 = 1 and 2 = 2) or 3 = 4", "1 = 1 and 2 = 2 or 3 = 4"),
+                           ("1 = 1 and (2 = 2 or 3 = 4)", "1 = 1 and (2 = 2 or 3 = 4)"),
+                           ("not (1 = 2 and 2 = 2)", "not (1 = 2 and 2 = 2)")]:
+        stated = language.parse_proposition(claim)
+        assert terms.show(stated) == spelled and language.parse_proposition(spelled) == stated
+    # a proof that splits the way the claim is bracketed checks against the claim as the kernel spells it
+    assert prove("(permutation(ענג, נגע) and 1 = 1) and 2 = 2", "split(split(witness([2, 3, 1]), decide), decide)").proved
+    found = remez.solve("(permutation(ענג, ?x) and ?x != ענג) and hechrachi(חסד) = 72", limit=1).found[0]
+    assert found.statement.startswith("(permutation(ענג, ") and prove(found.statement, found.proof).proved
+    # and the parts of the bracketed claim are two, not three
+    nested = remez.check_source("theorem a : (1 = 1 and 2 = 2) and 3 = 3\ntheorem b : 3 = 3 by part(a, 2)\n"
+                                "theorem c : 1 = 1 and 2 = 2 by part(a, 1)")
+    assert [certificate.proved for certificate in nested] == [True, True, True]
+
+
 def test_work_is_bounded():
     assert prove("exists o in orders(9), rearrange(אבגדהוזחט, order=o) = טחזוהדגבא").problem == "not well formed"
     assert prove("exists o in orders(9), rearrange(אבגדהוזחט, order=o) = טחזוהדגבא",
